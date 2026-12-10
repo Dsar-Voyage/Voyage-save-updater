@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>How the Save Updater works · Voyage Save Updater</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="guide">
+<header><span class="eyebrow">WALKTHROUGH</span><h1>How to update your save <small>Voyage Save Updater · by Dsar</small></h1>
+  <p>A new release of MHA: Your Story, Marvel-DC Combined or Astravael: Nexara normally reaches only new games. This updater brings the new release into the game you are already playing, and keeps your character, your story and your progress.</p>
+  <p class="privacy">Everything runs in your browser. Your save is never uploaded and never stored.</p>
+  <nav class="toc" aria-label="On this page"><a href="#before">Before you start</a><a href="#steps">The steps</a><a href="#report">Reading the report</a><a href="#safe">What stays safe</a><a href="#new-game">What needs a new game</a><a href="#trouble">If something goes wrong</a><a href="#agent">Let an AI agent do it</a></nav>
+  <p><a class="cta" href="index.html">Open the updater</a></p>
+</header>
+<main>
+  <section id="before" aria-labelledby="before-title"><h2 id="before-title">Before you start</h2>
+    <ul>
+      <li><strong>Use a computer.</strong> Saves are 15 to 30 MB of text. Phones can’t copy and paste that much.</li>
+      <li><strong>About 15 minutes.</strong> Most of it is pasting sections into Voyage’s State Editor.</li>
+      <li><strong>Supported worlds:</strong> MHA: Your Story, Marvel-DC Combined and Astravael: Nexara, on Voyage’s current save format (v38). The updater refuses formats it doesn’t know, so it can’t guess wrong.</li>
+    </ul>
+  </section>
+
+  <section id="steps" aria-labelledby="steps-title"><h2 id="steps-title">The steps</h2>
+    <ol class="walk">
+      <li><h3>Make a backup</h3>
+        <p>In Voyage, open <strong>Settings → Game → Save a Copy</strong>. The copy is your undo button: the updater never touches it, and if anything looks wrong you just keep playing the copy.</p></li>
+      <li><h3>Download your save</h3>
+        <p>Open <strong>Settings → Creator Tools → State Editor</strong>, choose <strong>All Sections</strong>, and press Voyage’s <strong>Download JSON</strong> button. You get one <code>.json</code> file with your whole game in it. Downloading is more reliable than copying the text out of the editor.</p></li>
+      <li><h3>Open the updater and load the file</h3>
+        <p>Tick the backup box, choose your world, and choose or drop the file. Then press <strong>Read save and detect release</strong>. The file is read inside your browser tab.</p></li>
+      <li><h3>Confirm the release your game started on</h3>
+        <p>The updater compares your save with every published release of that world and shows the closest matches, for example <em>11.16 — 98.1% match</em>. Pick the release your game started on. When two releases are close, it asks you to choose instead of guessing. If you are unsure, the date you started the game usually tells you: each release is named by its date (12.08 is December 8).</p>
+        <p class="note">Why it matters: the updater works out what <em>you</em> changed by comparing your save with the release you started from. The wrong starting release makes your own changes look like world changes.</p></li>
+      <li><h3>Choose the target release</h3>
+        <p>The newest release is picked for you. Press <strong>Build update and review changes</strong>. The updater downloads the two releases from the public update repositories on GitHub, checks every file against a fingerprint stored with the updater (so a changed or damaged file is refused), and merges.</p></li>
+      <li><h3>Read the report</h3>
+        <p>You see what will change, section by section, before anything is written. See <a href="#report">Reading the report</a> below. Tick the box once you have read it.</p></li>
+      <li><h3>Paste each changed section into the State Editor</h3>
+        <p>The updater lists only the sections that actually changed, usually around 15. For each one:</p>
+        <ol class="substeps">
+          <li>Press <strong>Copy</strong> next to the section in the updater.</li>
+          <li>In the State Editor, click the section with that name in the list on the left.</li>
+          <li>Click into its editor, select all (<kbd>Ctrl</kbd>+<kbd>A</kbd>, or <kbd>⌘</kbd>+<kbd>A</kbd> on a Mac) and paste.</li>
+        </ol>
+        <p>Voyage keeps each pasted section as a draft while you move to the next one. If Copy doesn’t work in your browser, use <strong>Download</strong>, open the file and copy its text.</p>
+        <p class="note">Don’t paste the whole save into All Sections. That much text can freeze Voyage’s editor. Section by section always works.</p></li>
+      <li><h3>Save once</h3>
+        <p>After the last section, press <strong>Review changes</strong>, then <strong>Save changes</strong>. Voyage checks the whole save. If it accepts, the editor closes.</p></li>
+      <li><h3>Reload and play a turn</h3>
+        <p>Reload the game and play one turn. Your story, character and party should be exactly where you left them, now with the new release’s content.</p></li>
+    </ol>
+  </section>
+
+  <section id="report" aria-labelledby="report-title"><h2 id="report-title">Reading the report</h2>
+    <p>For every record in the world (every NPC, place, quest, trigger, lore entry and so on), the updater compares three versions: the release you started on, your save, and the new release.</p>
+    <dl class="terms">
+      <dt>Added</dt><dd>New in the release, such as new NPCs, lore or triggers. Added with the extra fields Voyage expects on new records.</dd>
+      <dt>Updated</dt><dd>The release improved it and your game hadn’t changed it, so it takes the new version. Fields your game did change keep your value.</dd>
+      <dt>Removed</dt><dd>The release retired it, and it was still untouched in your save. Anything your game used or changed is kept instead.</dd>
+      <dt>Kept</dt><dd>The updater kept your save’s version on purpose, for example a trigger that already fired or an entry your game changed.</dd>
+      <dt>Conflicts</dt><dd>Your game and the release both changed the same thing. Your version is kept; the report tells you what the release would have changed.</dd>
+      <dt>Needs a new game</dt><dd>Changes that only work from the start of a game. They are listed, not forced in. See below.</dd>
+    </dl>
+  </section>
+
+  <section id="safe" aria-labelledby="safe-title"><h2 id="safe-title">What stays safe</h2>
+    <p>The updater only changes the world’s own published content, and only where your game left it untouched. These are never changed:</p>
+    <ul class="safe-list">
+      <li><strong>Your character:</strong> name, stats, level, traits, abilities, including custom ones, and inventory.</li>
+      <li><strong>Your story:</strong> every action, the chat history and the story so far.</li>
+      <li><strong>Your party and game state:</strong> who is with you, where you are, the date and time, and which triggers have already run.</li>
+      <li><strong>Custom content:</strong> NPCs, places and anything else your story created or you added yourself. The updater only looks at records that exist in a published release; everything else in your save passes through untouched.</li>
+      <li><strong>Your changes to world content:</strong> if your game renamed an NPC, moved someone or changed a record, your version wins. If the release changed the same thing, it is listed as a conflict and yours is kept.</li>
+      <li><strong>Things you deleted</strong> stay deleted.</li>
+      <li><strong>Existing images</strong> keep their links.</li>
+    </ul>
+    <p>Checked on a real MHA save updated from 11.16 to 12.08: character, inventory, abilities, chat, party and game state came out unchanged, Voyage accepted the save, and the next turn played normally.</p>
+  </section>
+
+  <section id="new-game" aria-labelledby="new-game-title"><h2 id="new-game-title">What needs a new game</h2>
+    <ul>
+      <li><strong>New art.</strong> Voyage only lets a save use images uploaded from your own account, so new or changed portraits and scenes are left out. The report says “New art arrives only in a new game”.</li>
+      <li><strong>Opening changes.</strong> New or changed story starts and opening setup only run when a game begins.</li>
+      <li><strong>Story moments you already passed.</strong> A new scene set earlier in the story than where you are won’t replay.</li>
+    </ul>
+  </section>
+
+  <section id="trouble" aria-labelledby="trouble-title"><h2 id="trouble-title">If something goes wrong</h2>
+    <dl class="terms">
+      <dt>Voyage refuses to save</dt><dd>Nothing was changed. Close the editor without saving, and send the message Voyage showed to Dsar.</dd>
+      <dt>The editor freezes</dt><dd>Reload the page. Paste section by section, not the whole save.</dd>
+      <dt>The editor session expired</dt><dd>Close and reopen the State Editor, then paste the sections again.</dd>
+      <dt>The updater says the format is unsupported</dt><dd>Your save uses a newer Voyage format the updater hasn’t been tested with yet. Nothing is written. Try again after the next updater release.</dd>
+      <dt>Something feels wrong after the update</dt><dd>Keep playing the backup copy you made in step 1. It wasn’t touched.</dd>
+    </dl>
+  </section>
+
+  <section id="agent" aria-labelledby="agent-title"><h2 id="agent-title">Let an AI agent do it</h2>
+    <p>An AI agent with access to your computer, such as Claude Code or Codex, can run the update for you with the instructions in <a href="AGENT_UPDATE.md">AGENT_UPDATE.md</a>. You still make the backup and download the save yourself, since those happen in your Voyage account. The agent prepares the section files and a summary, and can paste them for you if it can use your browser.</p>
+  </section>
+</main>
+<footer>Community tool by Dsar. Not affiliated with Voyage or Latitude. <a href="index.html">Open the updater</a>.</footer>
+</body>
+</html>

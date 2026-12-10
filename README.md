@@ -18,6 +18,13 @@ Existing image links are preserved. Unapproved new image URLs are omitted; the r
 
 The page supports v38/revision 7. The v39/revision 4 beta and v39/revision 3 alpha adapters are **untested until a real v39 save sample is checked**. Unknown formats are refused. A computer is needed for large saves.
 
+Player walkthrough: [walkthrough.html](walkthrough.html). Agents: [AGENT_UPDATE.md](AGENT_UPDATE.md) uses the command-line version, which runs the same core code on a save file:
+
+```sh
+node tools/update_save.mjs detect --world mha --save save.json
+node tools/update_save.mjs update --world mha --save save.json --base 11.16 --target latest --out out/
+```
+
 ## Verify
 
 Node 22 or newer, with no package installation:
