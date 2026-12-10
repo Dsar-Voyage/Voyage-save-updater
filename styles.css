@@ -70,3 +70,10 @@ a { color:var(--accent); }
 .safe-list li::marker { color:#8ee6bb; }
 code,kbd { font:.9em ui-monospace,monospace; background:var(--surface); border:1px solid var(--line); border-radius:5px; padding:1px 5px; }
 @media(max-width:480px) { .walk > li { padding-left:42px; } }
+/* Agent instructions page */
+.guide h4 { font-size:1rem; margin:20px 0 4px; color:var(--accent); }
+.guide pre { max-height:none; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin:10px 0; }
+.guide blockquote { margin:10px 0; padding:10px 14px; border-left:3px solid var(--accent); background:var(--surface); border-radius:0 8px 8px 0; }
+.handoff { background:var(--panel); border:1px solid var(--accent); border-radius:16px; padding:6px 22px 8px; margin:22px 0; }
+.rules li { margin:10px 0; }
+.rules li::marker { color:var(--accent); font-weight:700; }

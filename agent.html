@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Update with an AI agent · Voyage Save Updater</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="guide">
+<header><span class="eyebrow">AGENT INSTRUCTIONS</span><h1>Update your save with an AI agent <small>Voyage Save Updater · by Dsar</small></h1>
+  <p>These instructions are for an AI agent, such as Claude Code or Codex, that updates a player’s save for <strong>MHA: Your Story</strong>, <strong>Marvel-DC Combined</strong> or <strong>Astravael: Nexara</strong>. The agent runs the same updater as the web page, from the command line, on a save file on your computer.</p>
+  <p class="privacy">Your story, character, party, inventory and custom content are kept. The save stays on your computer.</p>
+  <div class="handoff">
+    <p><strong>Player:</strong> give your agent this message:</p>
+    <pre>Update my Voyage save with the Voyage Save Updater. Get it from https://github.com/Dsar-Voyage/Voyage-save-updater and follow AGENT_UPDATE.md there exactly.</pre>
+    <p>The same instructions as a plain file for agents: <a href="AGENT_UPDATE.md">AGENT_UPDATE.md</a>. Prefer doing it by hand? Read the <a href="walkthrough.html">walkthrough</a>.</p>
+  </div>
+  <nav class="toc" aria-label="On this page"><a href="#rules">Rules</a><a href="#needs">What you need</a><a href="#steps">Steps</a><a href="#protects">What it protects</a></nav>
+</header>
+<main>
+  <section id="rules" aria-labelledby="rules-title"><h2 id="rules-title">Rules</h2>
+    <ol class="rules">
+      <li><strong>The player makes the backup and downloads the save.</strong> Those happen in their Voyage account. Never sign in for them, and never type a password.</li>
+      <li><strong>Never press Save changes without the player’s yes.</strong> Show them the summary first.</li>
+      <li><strong>Only this one save.</strong> Never publish, edit, or open a world in Voyage Studio, and never touch other adventures.</li>
+      <li><strong>Keep the save private.</strong> It holds the player’s whole story. Don’t upload it, paste it into a chat or web service, or copy it anywhere except the output folder.</li>
+      <li><strong>Don’t read the whole save into your context.</strong> It is 15 to 30 MB. Use the tool’s summary and report files.</li>
+      <li><strong>If Voyage refuses the save, stop.</strong> Close the editor without saving and report Voyage’s exact message to the player. Never delete or trim content to make Voyage accept it.</li>
+    </ol>
+  </section>
+
+  <section id="needs" aria-labelledby="needs-title"><h2 id="needs-title">What you need</h2>
+    <ul>
+      <li>A copy of this repository, and <strong>Node.js 22</strong> or newer. Nothing else to install.</li>
+      <li>Internet access to <code>raw.githubusercontent.com</code>. The tool downloads the public release files and checks each one against the hash in <code>catalog.json</code>.</li>
+      <li>From the player:
+        <ul>
+          <li>the world: <code>mha</code>, <code>marvel-dc</code> or <code>nexara</code>;</li>
+          <li>the path to their save file;</li>
+          <li>confirmation that they made a backup.</li>
+        </ul></li>
+    </ul>
+  </section>
+
+  <section id="steps" aria-labelledby="steps-title"><h2 id="steps-title">Steps</h2>
+    <ol class="walk">
+      <li><h3>Ask the player to back up and download the save</h3>
+        <p>Ask them to do this, then wait for them to say it’s done:</p>
+        <blockquote>In Voyage, open <strong>Settings → Game → Save a Copy</strong>. Then open <strong>Settings → Creator Tools → State Editor → All Sections</strong>, press <strong>Download JSON</strong>, and tell me where the file was saved.</blockquote></li>
+
+      <li><h3>Detect the starting release</h3>
+        <pre>node tools/update_save.mjs detect --world mha --save "/path/to/save.json"</pre>
+        <p>It prints the save format, the best-matching starting release with its match rate, the top five matches, a confidence line, and the latest release.</p>
+        <ul>
+          <li><strong>Confidence is strong:</strong> tell the player the detected release and continue unless they object.</li>
+          <li><strong>Confidence is LOW:</strong> show them the top matches and ask which release their game started on. Releases are named by date: 12.08 is December 8. The date they started playing usually settles it.</li>
+        </ul>
+        <p class="note">Getting this right matters. The updater finds the player’s own changes by comparing the save with the starting release.</p>
+        <p>If the tool says the save format is unknown, stop. The updater doesn’t support that Voyage format yet, and nothing has been written.</p></li>
+
+      <li><h3>Build the update</h3>
+        <pre>node tools/update_save.mjs update --world mha --save "/path/to/save.json" --base 11.16 --target latest --out "/path/to/empty/folder"</pre>
+        <p>The output folder must be new or empty. The tool never changes the input save. It writes:</p>
+        <dl class="terms">
+          <dt><code>SUMMARY.md</code></dt><dd>The sections to paste in order, changes per section, conflicts, what needs a new game, and warnings.</dd>
+          <dt><code>sections/NN_&lt;section&gt;.json</code></dt><dd>One file per changed State Editor section, numbered in paste order.</dd>
+          <dt><code>updated_save.json</code></dt><dd>The whole updated save, kept for reference. Don’t paste it whole.</dd>
+          <dt><code>report.json</code></dt><dd>The full machine-readable report.</dd>
+        </dl>
+        <p>If it prints <strong>BLOCKED</strong>, nothing usable was written. Report the reason to the player and stop.</p></li>
+
+      <li><h3>Show the player the summary</h3>
+        <p>Give them a short version of <code>SUMMARY.md</code>:</p>
+        <ul>
+          <li>how many sections change;</li>
+          <li>the main additions;</li>
+          <li>every <strong>conflict</strong>: the save’s version was kept, and the release’s change was skipped;</li>
+          <li>everything that <strong>needs a new game</strong>, such as new art or new story starts.</li>
+        </ul>
+        <p>Ask whether to go ahead.</p></li>
+
+      <li><h3>Apply the sections</h3>
+        <p>Use one of these two ways.</p>
+        <h4>A. The player pastes (works for everyone)</h4>
+        <p>Give them this list from <code>SUMMARY.md</code>. For each section, in order:</p>
+        <ol class="substeps">
+          <li>Open the section’s file and copy all of its text.</li>
+          <li>In the State Editor, click the section with that name in the left-hand list.</li>
+          <li>Click into its editor, select all, and paste.</li>
+        </ol>
+        <p>Voyage keeps each pasted section as a draft. After the last one, they press <strong>Review changes → Save changes</strong> once.</p>
+        <h4>B. You paste (if you can control the player’s browser)</h4>
+        <p>Work only in the player’s own, already signed-in Voyage tab, with that adventure and the State Editor open. For each file in <code>sections/</code>, in order:</p>
+        <ol class="substeps">
+          <li>Put the file’s text on the system clipboard:
+            <ul>
+              <li>Windows PowerShell: <code>Get-Content -Raw -Encoding utf8 &lt;file&gt; | Set-Clipboard</code></li>
+              <li>macOS: <code>pbcopy &lt; &lt;file&gt;</code></li>
+              <li>Linux: <code>xclip -selection clipboard &lt; &lt;file&gt;</code></li>
+            </ul></li>
+          <li>In the State Editor, click the section name in the left-hand list. If the list is hidden, widen the window.</li>
+          <li>Click into the editor, press <kbd>Ctrl</kbd>+<kbd>A</kbd> (<kbd>⌘</kbd>+<kbd>A</kbd> on a Mac), then <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd>).</li>
+          <li>Check that the <strong>Review changes (N)</strong> count went up.</li>
+        </ol>
+        <p>If a paste doesn’t register, you can set the text from page JavaScript instead. The State Editor uses Monaco:</p>
+        <pre>const ed = monaco.editor.getEditors()[0], m = ed.getModel();
+ed.executeEdits('save-updater', [{ range: m.getFullModelRange(), text: SECTION_TEXT }]);</pre>
+        <p class="note">Never paste the whole save into <strong>All Sections</strong>. That much text can freeze Voyage’s editor.</p>
+        <p>When every section is in, tell the player and ask before pressing <strong>Review changes → Save changes</strong>.</p></li>
+
+      <li><h3>Check the result</h3>
+        <p>If Voyage accepts, the editor closes. Ask the player to reload and play one turn. The story, character and party should be where they left off.</p>
+        <p>If Voyage shows an error, don’t save. Report the message word for word. The player’s backup copy is untouched.</p></li>
+
+      <li><h3>Clean up</h3>
+        <p>The output folder holds a full copy of the player’s story. Ask whether to keep it or delete it.</p></li>
+    </ol>
+  </section>
+
+  <section id="protects" aria-labelledby="protects-title"><h2 id="protects-title">What the updater protects</h2>
+    <p>The updater only works on records that exist in a published release of the world. Everything else in the save is passed through unchanged.</p>
+    <ul class="safe-list">
+      <li><strong>The player’s character:</strong> stats, level, traits, inventory, and abilities, including custom ones.</li>
+      <li><strong>The story:</strong> chat history, party state, and game state, including the clock and which triggers have already run.</li>
+      <li><strong>Custom content:</strong> story-generated or player-added NPCs, places and other records.</li>
+      <li><strong>Played changes:</strong>
+        <ul>
+          <li>a field the game changed keeps the save’s value;</li>
+          <li>if the release changed the same field, it is reported as a conflict and the save’s value is kept;</li>
+          <li>entries the save deleted stay deleted;</li>
+          <li>names changed in play stay;</li>
+          <li>area ownership stays.</li>
+        </ul></li>
+      <li><strong>Images:</strong> existing image links are kept. New image links are left out, because Voyage refuses images uploaded from another account. New art arrives only in a new game.</li>
+    </ul>
+  </section>
+</main>
+<footer><a href="walkthrough.html">Walkthrough</a> · <a href="index.html">Open the updater</a> · Community tool by Dsar. Not affiliated with Voyage or Latitude.</footer>
+</body>
+</html>
