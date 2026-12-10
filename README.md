@@ -25,6 +25,8 @@ node tools/update_save.mjs detect --world mha --save save.json
 node tools/update_save.mjs update --world mha --save save.json --base 11.16 --target latest --out out/
 ```
 
+**No guarantee:** a community tool that may not always work. Voyage can change its save format or rules at any time, and every save is different. Players should always back up first.
+
 ## Verify
 
 Node 22 or newer, with no package installation:

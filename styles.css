@@ -77,3 +77,4 @@ code,kbd { font:.9em ui-monospace,monospace; background:var(--surface); border:1
 .handoff { background:var(--panel); border:1px solid var(--accent); border-radius:16px; padding:6px 22px 8px; margin:22px 0; }
 .rules li { margin:10px 0; }
 .rules li::marker { color:var(--accent); font-weight:700; }
+.disclaimer { color:var(--warn); background:#2b2213; border:1px solid #8a6a33; border-radius:10px; padding:12px 16px; }

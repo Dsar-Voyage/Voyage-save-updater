@@ -4,6 +4,8 @@ These instructions are for an AI agent, such as Claude Code or Codex, that updat
 
 The agent runs the same updater as the web page, from the command line, on a save file on the player's computer. The player's story, character, party, inventory and custom content are kept. Only the world's published content that the game never changed is brought up to date. [walkthrough.html](walkthrough.html) explains this for people.
 
+> **No guarantee.** This is a community tool and it may not always work. Voyage can change its save format or rules at any time, and every save is different. The player must make a backup copy first; if anything goes wrong, they keep playing the backup. Tell the player this before you start.
+
 ## Rules
 
 1. **The player makes the backup and downloads the save.** Those happen in their Voyage account. Never sign in for them, and never type a password.
