@@ -1,5 +1,5 @@
 import { clone, equal, object, own } from './json.js';
-import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection } from './adapters.js';
+import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection, areaIdentity, areaOwners } from './adapters.js';
 import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
 
@@ -73,73 +73,149 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     return indexes.get(section);
   };
   const manifests = [manifestIndex(base), manifestIndex(target)];
+  const findEntry = (section, key, name, ownerName) => {
+    const index = getIndex(section);
+    if (section === 'areas') return index.get(areaIdentity(ownerName, name));
+    // Stable release keys disambiguate NPCs whose display names changed during play.
+    const exact = collection(output, section)[key];
+    if (exact && !(section === 'traits' && exact.components?.Trait?.definitionId)) return { id: key, record: exact };
+    if (section !== 'npcs') return index.get(name);
+    const candidates = [...index.values()].filter(found => found.record.components?.NPC?.name === name);
+    if (candidates.length > 1) throw new Error(`Ambiguous ${section} entry: ${name}. This save needs manual review.`);
+    return candidates[0];
+  };
   const refMaps = {};
   for (const section of Object.keys(TYPES)) {
     const map = new Map(), index = getIndex(section);
+    if (section === 'areas') { refMaps[section] = new Map([...index].map(([key, found]) => [key, found.id])); continue; }
     for (const item of manifests.flatMap(m => [...m.values()]).filter(v => v.section === section)) {
-      const found = collection(output, section)[item.key] ? { id: item.key } : index.get(item.name);
-      if (found) { map.set(item.key, found.id); map.set(item.name, found.id); }
+      const found = findEntry(section, item.key, item.name);
+      if (found) map.set(item.key, found.id);
     }
-    for (const [name, found] of index) { map.set(name, found.id); map.set(found.id, found.id); }
+    for (const [name, found] of index) {
+      if (section !== 'npcs') map.set(name, found.id);
+      map.set(found.id, found.id);
+    }
+    if (section === 'npcs') {
+      const aliases = new Map();
+      for (const found of index.values()) {
+        const name = found.record.components?.NPC?.name;
+        aliases.set(name, aliases.has(name) ? null : found.id);
+      }
+      for (const [name, id] of aliases) if (id && !map.has(name)) map.set(name, id);
+    }
     refMaps[section] = map;
   }
-  const reference = (section, value) => refMaps[section]?.get(value) ?? value;
-  const areaOwners = () => {
-    const owners = new Map();
-    for (const [id, record] of Object.entries(collection(output, 'locations'))) {
-      for (const area of Object.keys(readData(record, 'Location', adapter.version).areas || {})) owners.set(area, id);
-    }
-    if (adapter.version === 39) for (const [id, record] of Object.entries(collection(output, 'areas'))) {
-      const parent = record.components?.Area?.parentLocation;
-      if (parent) owners.set(id, parent);
-    }
-    return owners;
+  const releaseLocationNames = new Map(manifests.flatMap(m => [...m.values()]).filter(d => d.section === 'locations').map(d => [d.key, d.name]));
+  const scopedAreaNames = new Map();
+  const locationName = value => {
+    const c = collection(output, 'locations')[refMaps.locations.get(value) || value]?.components;
+    return (adapter.version === 39 ? c?.Name?.name : c?.Location?.name) || releaseLocationNames.get(value) || value;
   };
-  const translate = value => {
+  const reference = (section, value, ownerName) => {
+    if (section !== 'areas') return refMaps[section]?.get(value) ?? value;
+    if (ownerName) {
+      const owner = locationName(ownerName);
+      const name = scopedAreaNames.get(areaIdentity(owner, value)) || value;
+      const scoped = refMaps.areas.get(areaIdentity(owner, name));
+      if (scoped) return scoped;
+      const record = collection(output, 'areas')[value];
+      if (record && refMaps.areas.get(areaIdentity(owner, readData(record, 'Area', adapter.version).name)) === value) return value;
+      return value;
+    }
+    const matches = [...refMaps.areas].filter(([key]) => {
+      const [owner, name] = JSON.parse(key);
+      return name === value || scopedAreaNames.get(areaIdentity(owner, value)) === name;
+    });
+    if (matches.length > 1) throw new Error(`Ambiguous area reference: ${value}. A location is required. This save needs manual review.`);
+    return matches[0]?.[1] || value;
+  };
+  const translate = (value, ownerName) => {
     if (!value || typeof value !== 'object') return value;
-    if (Array.isArray(value)) return value.map(translate);
+    if (Array.isArray(value)) return value.map(child => translate(child, ownerName));
+    ownerName = value.location || value.currentLocation || value.parentLocation ||
+      value.conditions?.find(c => c.type === 'party-location')?.value || ownerName;
     const result = {};
     for (const [key, child] of Object.entries(value)) {
-      if (key === 'script') { result[key] = child; continue; }
+      if (key === 'script' || key === 'areas') { result[key] = clone(child); continue; }
       if (key === 'factions' && Array.isArray(child)) { result[key] = child.map(v => reference('factions', v)); continue; }
-      if (key === 'paths' && Array.isArray(child)) { result[key] = child.map(v => reference('areas', v)); continue; }
+      if (key === 'paths' && Array.isArray(child)) { result[key] = child.map(v => reference('areas', v, ownerName)); continue; }
+      if (key === 'entryAreaId') { result[key] = reference('areas', child, ownerName); continue; }
+      if (key === 'locations' && Array.isArray(child)) { result[key] = child.map(v => reference('locations', v)); continue; }
+      if (key === 'locationAreas' && Array.isArray(child)) {
+        result[key] = child.map(area => {
+          const candidates = [...new Set((value.locations || []).map(location => reference('areas', area, location)).filter(id => id !== area || collection(output, 'areas')[id]))];
+          if (candidates.length > 1) throw new Error(`Ambiguous story-start area reference: ${area}. This save needs manual review.`);
+          return candidates[0] || reference('areas', area);
+        }); continue;
+      }
       const sections = { questId: 'quests', objectiveId: 'objectives', eventId: 'narrativeEvents',
         location: 'locations', questLocation: 'locations', region: 'regions', realm: 'realms',
         currentLocation: 'locations', faction: 'factions', npc: 'npcs', skill: 'skills', trait: 'traits',
         ability: 'abilities', resource: 'resourceSettings', worldVoiceId: 'worldVoices', parentLocation: 'locations' };
-      if (adapter.version === 39 && ['area', 'currentArea'].includes(key)) { result[key] = reference('areas', child); continue; }
+      if (adapter.version === 39 && ['area', 'currentArea'].includes(key)) { result[key] = reference('areas', child, ownerName); continue; }
       if (typeof child === 'string' && sections[key]) result[key] = reference(sections[key], child);
       else if (key === 'value' && ['party-location', 'npc-location'].includes(value.type)) result[key] = reference('locations', child);
-      else if (key === 'value' && adapter.version === 39 && ['party-area', 'npc-area'].includes(value.type)) result[key] = reference('areas', child);
+      else if (key === 'value' && adapter.version === 39 && ['party-area', 'npc-area'].includes(value.type)) result[key] = reference('areas', child, ownerName);
       else if (key === 'value' && ['player-traits', 'npc-traits'].includes(value.type)) result[key] = Array.isArray(child) ? child.map(v => reference('traits', v)) : reference('traits', child);
       else if (key === 'variable' && ['trait', 'skill'].includes(value.type)) result[key] = reference(value.type === 'trait' ? 'traits' : 'skills', child);
-      else result[key] = translate(child);
+      else result[key] = translate(child, ownerName);
     }
     return result;
   };
-  const normalize = (raw, type, name) => {
+  const normalize = (raw, type, name, ownerName) => {
     if (raw === undefined) return undefined;
     const data = readData(raw, type);
     if (!data.name && type !== 'NarrativeEvent') data.name = name;
-    const translated = translate(data);
+    const translated = translate(data, type === 'Location' ? name : ownerName);
     if (type === 'NPC' && translated.type) translated.type = reference('npcTypes', translated.type);
     return translated;
   };
   const plan = planUpdate(base, target, rules);
   // Reserve IDs before applying records, so cross-references also resolve to new runtime entities.
   const reserved = new Map();
-  for (const item of plan.entries) if (TYPES[item.section] && item.target && !item.base && !getIndex(item.section).has(item.name)) {
-    const id = allocate(); reserved.set(`${item.section}\0${item.name}`, id);
-    refMaps[item.section].set(item.target.key, id); refMaps[item.section].set(item.name, id);
+  for (const item of plan.entries) if (TYPES[item.section] && item.section !== 'areas' && item.target && !item.base && !findEntry(item.section, item.target.key, item.name)) {
+    const id = allocate(); reserved.set(`${item.section}\0${item.target.key}`, id);
+    refMaps[item.section].set(item.target.key, id);
+    if (!refMaps[item.section].has(item.name)) refMaps[item.section].set(item.name, id);
   }
-  const targetAreaOwners = new Map();
-  for (const item of plan.entries.filter(i => i.section === 'locations' && i.target)) {
-    const location = readData(entryValue(files, 'target', item.target), 'Location');
-    const owner = reference('locations', item.target.key);
-    for (const area of Object.keys(location?.areas || {})) targetAreaOwners.set(reference('areas', area), owner);
+  const releaseOwners = { base: new Map(), target: new Map() }, nestedAreas = [], movedAreas = new Set();
+  for (const item of plan.entries.filter(i => i.section === 'locations')) {
+    for (const side of ['base', 'target']) {
+      const location = readData(entryValue(files, side, item[side]), 'Location');
+      for (const [key, value] of Object.entries(location?.areas || {})) {
+        const descriptor = manifests[side === 'base' ? 0 : 1].get(`areas\0${key}`);
+        const name = object(value) ? readData(value, 'Area').name || key : descriptor?.name || key;
+        releaseOwners[side].set(areaIdentity(item.name, name), { ownerName: item.name, key, name, raw: value });
+        scopedAreaNames.set(areaIdentity(item.name, key), name);
+      }
+    }
   }
-  const putNew = (section, name, data, raw, owner) => {
-    const id = reserved.get(`${section}\0${name}`) || allocate(), type = TYPES[section];
+  // A removed ownership followed by the same named area under another location is a move,
+  // rather than an unrelated addition. Preserve the original owner in that case.
+  for (const [key, area] of releaseOwners.base) if (!releaseOwners.target.has(key)) {
+    for (const [targetKey, next] of releaseOwners.target) if (next.name === area.name && !releaseOwners.base.has(targetKey)) movedAreas.add(targetKey);
+  }
+  for (const item of plan.entries.filter(i => i.section === 'areas')) {
+    const raw = readData(entryValue(files, 'target', item.target) || entryValue(files, 'base', item.base), 'Area');
+    const descriptor = item.target || item.base;
+    const owner = [...releaseOwners.target.values(), ...releaseOwners.base.values()].find(a => a.key === descriptor.key);
+    const saved = [...getIndex('areas')].filter(([, found]) => found.id === descriptor.key || readData(found.record, 'Area', adapter.version).name === item.name);
+    item.ownerName = raw?.parentLocation ? locationName(raw.parentLocation) : owner?.ownerName || (saved.length === 1 ? JSON.parse(saved[0][0])[0] : undefined);
+    if (!item.ownerName) throw new Error(`Cannot identify owning location for area ${item.name}. This save needs manual review.`);
+    nestedAreas.push({ ...item, identity: areaIdentity(item.ownerName, item.name) });
+  }
+  for (const [key, area] of releaseOwners.target) if (object(area.raw)) {
+    nestedAreas.push({ section: 'areas', name: area.name, ownerName: area.ownerName, identity: key,
+      base: releaseOwners.base.get(key), target: area });
+  }
+  for (const area of nestedAreas) if (!area.base && !getIndex('areas').has(area.identity) && !movedAreas.has(area.identity)) {
+    const id = allocate(); reserved.set(`areas\0${area.identity}`, id); refMaps.areas.set(area.identity, id);
+  }
+  const targetAreaOwners = new Map([...releaseOwners.target].map(([key, area]) => [reference('areas', area.name, area.ownerName), reference('locations', area.ownerName)]));
+  const putNew = (section, name, data, raw, ownerName, sourceKey) => {
+    const entryKey = section === 'areas' ? areaIdentity(ownerName, name) : sourceKey || name;
+    const id = reserved.get(`${section}\0${entryKey}`) || allocate(), type = TYPES[section];
     const record = { id, components: {} };
     if (raw?.components?.Template || section === 'triggerDefinitions') record.components.Template = {};
     if (raw?.components?.Order) record.components.Order = clone(raw.components.Order);
@@ -148,21 +224,22 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     if (type === 'NarrativeEvent') { data.status = 'inactive'; data.turnsActive = 0; data.originId = name; }
     if (type === 'QuestTrigger') data.originId ??= name;
     if (type === 'Area' && adapter.version === 39) {
-      owner ||= targetAreaOwners.get(id) || targetAreaOwners.get(name);
+      const owner = reference('locations', ownerName);
       if (!owner) { report.blocked.push(`Cannot confirm the v39 parent location for new area ${name}. Output is blocked.`); return; }
       data.parentLocation = owner;
     }
     writeData(record, type, data, adapter);
     output[`entities.${section}`] ??= {};
     output[`entities.${section}`][id] = record;
-    getIndex(section).set(name, { id, record });
-    refMaps[section].set(name, id);
+    getIndex(section).set(section === 'areas' ? entryKey : section === 'npcs' ? id : name, { id, record });
+    if (section === 'areas') refMaps.areas.set(entryKey, id);
+    else { refMaps[section].set(sourceKey || name, id); if (!refMaps[section].has(name)) refMaps[section].set(name, id); }
     if (PARTY_TYPES[section]) for (const party of parties(output)) { party[section] ??= {}; party[section][id] = true; }
-    add(section, 'added', name, 'Added new release content.');
+    add(section, 'added', section === 'areas' ? `${ownerName} / ${name}` : name, 'Added new release content.');
     return id;
   };
 
-  function applyEntry(item, rawBase = entryValue(files, 'base', item.base), rawTarget = entryValue(files, 'target', item.target), areaOwner) {
+  function applyEntry(item, rawBase = entryValue(files, 'base', item.base), rawTarget = entryValue(files, 'target', item.target)) {
     const { section, name } = item, type = TYPES[section];
     if (!type) {
       const current = output[section] || {}, b = rawBase, t = rawTarget;
@@ -174,40 +251,46 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       }
       return;
     }
-    const found = getIndex(section).get(name) || (item.base && collection(output, section)[item.base.key] ?
-      { id: item.base.key, record: collection(output, section)[item.base.key] } : undefined);
-    let b = normalize(rawBase, type, name), t = normalize(rawTarget, type, name);
+    const found = findEntry(section, (item.base || item.target)?.key, name, item.ownerName);
+    let b = normalize(rawBase, type, name, item.ownerName), t = normalize(rawTarget, type, name, item.ownerName);
+    const label = section === 'areas' ? `${item.ownerName} / ${name}` : name;
+    if (found && b === undefined && t !== undefined) {
+      add(section, 'kept', label, 'New release entry collides with an entry already in the save; kept the save entry.');
+      conflictFor(section, label)('', 'Both the save and release introduced this entry independently. Kept the save entry.'); return;
+    }
+    if (type === 'Area' && !found && movedAreas.has(areaIdentity(item.ownerName, name))) {
+      needsNew(section, `${item.ownerName} / ${name}`, 'Area cannot move between locations.'); return;
+    }
     if (type === 'Location') {
       // Older release files embed Area definitions. Convert them to separate entities and ownership refs.
       const ba = b?.areas, ta = t?.areas;
       for (const area of new Set([...Object.keys(ba || {}), ...Object.keys(ta || {})])) {
-        if (object(ba?.[area]) || object(ta?.[area])) applyEntry({ section: 'areas', name: area },
-          object(ba?.[area]) ? { name: area, ...ba[area] } : undefined,
-          object(ta?.[area]) ? { name: area, ...ta[area] } : undefined, found?.id);
+        if (object(ba?.[area]) || object(ta?.[area])) applyEntry({ section: 'areas', name: area, ownerName: name },
+          object(ba?.[area]) ? { name: area, ...readData(ba[area], 'Area') } : undefined,
+          object(ta?.[area]) ? { name: area, ...readData(ta[area], 'Area') } : undefined);
       }
-      for (const data of [b, t]) if (data?.areas) data.areas = Object.fromEntries(Object.keys(data.areas).map(k => [reference('areas', k), true]));
+      for (const area of Object.keys(t?.areas || {})) if (movedAreas.has(areaIdentity(name, area))) needsNew(section, name, `Area ${area} cannot move between locations.`);
+      for (const data of [b, t]) if (data?.areas) data.areas = Object.fromEntries(Object.keys(data.areas)
+        .filter(k => !movedAreas.has(areaIdentity(name, k)))
+        .map(k => [reference('areas', k, name), true]));
     }
     if (!found) {
-      if (b !== undefined || !t) { if (t) add(section, 'kept', name, 'Absent from the save; kept absent.'); return; }
+      if (b !== undefined || !t) { if (t) add(section, 'kept', label, 'Absent from the save; kept absent.'); return; }
       if (type === 'Location' && t.areas) {
-        const owners = areaOwners();
-        for (const area of Object.keys(t.areas)) if (owners.has(area)) {
+        const owners = areaOwners(output, adapter.version, false);
+        for (const area of Object.keys(t.areas)) if (owners.has(area) && owners.get(area) !== reference('locations', item.target?.key)) {
           needsNew(section, name, `Area ${area} cannot move into a new location.`); delete t.areas[area];
         }
       }
-      putNew(section, name, t, rawTarget, areaOwner); return;
+      putNew(section, name, t, rawTarget, item.ownerName, item.target?.key); return;
     }
     const ours = readData(found.record, type, adapter.version);
-    if (b === undefined && t !== undefined) {
-      add(section, 'kept', name, 'New release entry collides with an entry already in the save; kept the save entry.');
-      conflictFor(section, name)('', 'Both the save and release introduced this entry independently. Kept the save entry.'); return;
-    }
     if (type === 'Area' && adapter.version === 39 && t) {
       const desiredOwner = targetAreaOwners.get(found.id) || targetAreaOwners.get(name);
       if (desiredOwner && ours.parentLocation && desiredOwner !== ours.parentLocation) needsNew(section, name, 'Area ownership was kept.');
     }
     if (!t) {
-      if (!PARTY_TYPES[section]) { needsNew(section, name, 'Protected world entity was kept instead of being deleted.'); return; }
+      if (!PARTY_TYPES[section]) { needsNew(section, label, 'Protected world entity was kept instead of being deleted.'); return; }
       const runtime = runtimeFields[type] || new Set();
       const authoredOurs = Object.fromEntries(Object.entries(ours).filter(([k]) => !runtime.has(k)));
       const authoredBase = Object.fromEntries(Object.entries(b || {}).filter(([k]) => !runtime.has(k)));
@@ -220,19 +303,20 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       add(section, 'removed', name, 'Removed unchanged content retired by the release.'); return;
     }
     if (t.name && ours.name && t.name !== ours.name) {
-      needsNew(section, name, 'Protected entity name was kept.'); t.name = ours.name;
+      needsNew(section, label, 'Protected entity name was kept.'); t.name = ours.name;
     }
     if (type === 'Area' && ours.parentLocation && t.parentLocation && ours.parentLocation !== t.parentLocation) {
-      needsNew(section, name, 'Area ownership was kept.'); t.parentLocation = ours.parentLocation;
+      needsNew(section, label, 'Area ownership was kept.'); t.parentLocation = ours.parentLocation;
     }
     if (type === 'Region' && adapter.version === 39 && adapter.revision === 3) {
       if (!equal(b?.x, t.x) || !equal(b?.y, t.y)) needsNew(section, name, 'Alpha region coordinates are engine-managed; kept the save placement.');
       delete t.x; delete t.y;
       if (b) { delete b.x; delete b.y; }
     }
-    if (type === 'Location' && t.areas) {
-      const existingOwners = areaOwners();
+    if (type === 'Location' && (t.areas || ours.areas)) {
+      const existingOwners = areaOwners(output, adapter.version, false);
       const safe = { ...(ours.areas || {}) };
+      t.areas ??= {};
       for (const area of Object.keys(t.areas)) {
         if (existingOwners.has(area) && existingOwners.get(area) !== found.id) needsNew(section, name, `Area ${area} cannot move between locations.`);
         else safe[area] = true;
@@ -241,10 +325,10 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       if (Object.keys(ours.areas || {}).some(k => !own(t.areas, k))) needsNew(section, name, 'Existing area ownerships were kept.');
       t.areas = safe;
     }
-    const next = mergeFields(b, ours, t, { runtime: runtimeFields[type], authored: true, conflict: conflictFor(section, name) });
+    const next = mergeFields(b, ours, t, { runtime: runtimeFields[type], authored: true, conflict: conflictFor(section, label) });
     // Runtime values must survive even when the entire entry was otherwise pristine.
     for (const key of runtimeFields[type] || []) if (own(ours, key)) next[key] = clone(ours[key]);
-    if (!equal(ours, next)) { writeData(found.record, type, next, adapter); add(section, 'updated', name, 'Updated authored fields; kept play state.'); }
+    if (!equal(ours, next)) { writeData(found.record, type, next, adapter); add(section, 'updated', label, 'Updated authored fields; kept play state.'); }
   }
 
   // World records first, so any typed references to additions are ready before triggers.
@@ -334,6 +418,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     }
   }
   validateTriggers(output, report);
+  areaOwners(output, adapter.version);
   progress('Merge complete', 1);
   return { save: report.blocked.length ? null : output, report, adapter };
 }

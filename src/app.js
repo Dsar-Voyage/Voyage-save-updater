@@ -16,7 +16,7 @@ function updateButtons() {
   $('base').disabled = $('target').disabled = busy;
   $('input').disabled = $('file').disabled = busy;
 }
-function setBusy(value) { busy = value; $('activity').hidden = !value; updateButtons(); }
+function setBusy(value) { busy = value; $('activity').hidden = !value; if (!value) $('progress-text').textContent = ''; updateButtons(); }
 function showError(message) { $('error').hidden = false; $('error').textContent = message; setBusy(false); }
 function resetWorker() {
   worker?.terminate(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });

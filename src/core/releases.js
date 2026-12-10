@@ -8,7 +8,7 @@ export function manifestIndex(manifest) {
     const section = logicalSection(sourceSection);
     for (const [key, info] of Object.entries(entries)) {
       const name = section === 'narrativeEvents' ? key : info.name || key;
-      result.set(`${section}\0${name}`, { ...info, section, sourceSection, key, name });
+      result.set(`${section}\0${key}`, { ...info, section, sourceSection, key, name });
     }
   }
   return result;
@@ -23,7 +23,11 @@ export function planUpdate(base, target, rules) {
   };
   const pairs = [], matched = new Set();
   for (const [id, t] of after) {
-    const b = before.get(id) || [...before.values()].find(d => d.section === t.section && d.key === t.key && !matched.has(d));
+    let b = before.get(id);
+    if (!b) {
+      const candidates = [...before.values()].filter(d => d.section === t.section && d.name === t.name && !matched.has(d) && !after.has(`${d.section}\0${d.key}`));
+      if (candidates.length === 1) b = candidates[0];
+    }
     if (b) matched.add(b);
     pairs.push([b, t]);
   }
@@ -69,6 +73,8 @@ export async function detectRelease(save, adapter, releases, manifests, progress
   }
   const locationNames = new Map(Object.entries(collection(save, 'locations')).map(([id, r]) =>
     [id, readData(r, 'Location', adapter.version).name]));
+  const areaNames = new Map(adapter.version === 39 ? Object.entries(collection(save, 'areas')).map(([id, r]) =>
+    [id, readData(r, 'Area', adapter.version).name]) : []);
   const normalizedHashes = new Map();
   const results = [];
   for (let i = 0; i < releases.length; i++) {
@@ -87,7 +93,7 @@ export async function detectRelease(save, adapter, releases, manifests, progress
         const data = {};
         for (const field of recipe.fields) if (own(value, field)) data[field] = clone(value[field]);
         // Typed locations are IDs in saves. Scripts and prose remain untouched.
-        normalizeTypedLocations(data, locationNames, sourceIds);
+        normalizeTypedLocations(data, locationNames, sourceIds, areaNames);
         const entry = recipe.envelope ? { ...clone(recipe.envelope),
           components: { ...clone(recipe.envelope.components), TriggerDefinition: data } } : data;
         const cacheKey = JSON.stringify([entry, recipe.numbers]);
@@ -108,11 +114,13 @@ export async function detectRelease(save, adapter, releases, manifests, progress
     'Low confidence or several releases match closely. Choose the release your save started on before continuing.' };
 }
 
-function normalizeTypedLocations(value, names, sourceIds) {
+function normalizeTypedLocations(value, names, sourceIds, areas) {
   if (!value || typeof value !== 'object') return;
   if (value.type === 'party-location' || value.type === 'npc-location') {
     if (names.has(value.value)) value.value = sourceIds.get(names.get(value.value)) || names.get(value.value);
   }
   if (value.type === 'npc-placement' && names.has(value.location)) value.location = sourceIds.get(names.get(value.location)) || names.get(value.location);
-  for (const [key, child] of Object.entries(value)) if (key !== 'script') normalizeTypedLocations(child, names, sourceIds);
+  if (['party-area', 'npc-area'].includes(value.type) && areas.has(value.value)) value.value = areas.get(value.value);
+  if (value.type === 'npc-placement' && areas.has(value.area)) value.area = areas.get(value.area);
+  for (const [key, child] of Object.entries(value)) if (key !== 'script') normalizeTypedLocations(child, names, sourceIds, areas);
 }

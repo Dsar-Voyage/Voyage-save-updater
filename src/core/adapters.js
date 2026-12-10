@@ -112,10 +112,36 @@ export function identity(key, value, type, version = 38) {
   if (type === 'NarrativeEvent') return data.originId || key;
   return data.name || key;
 }
+export const areaIdentity = (location, name) => JSON.stringify([location, name]);
+
+export function areaOwners(save, version, strict = true) {
+  const owners = new Map(), areas = collection(save, 'areas');
+  const assign = (area, location) => {
+    if (owners.has(area) && owners.get(area) !== location) {
+      throw new Error('An area has multiple owning locations. This save needs manual review.');
+    }
+    owners.set(area, location);
+  };
+  if (version === 39) {
+    for (const [id, record] of Object.entries(areas)) assign(id, record.components?.Area?.parentLocation);
+  } else {
+    for (const [id, record] of Object.entries(collection(save, 'locations'))) {
+      for (const area of Object.keys(record.components?.Location?.areas || {})) assign(area, id);
+    }
+  }
+  for (const id of Object.keys(areas)) if (strict && !collection(save, 'locations')[owners.get(id)]) {
+    throw new Error(`Area ${readData(areas[id], 'Area', version).name || id} has no identifiable owning location. This save needs manual review.`);
+  }
+  return owners;
+}
 export function indexCollection(save, section, version) {
   const type = TYPES[section], index = new Map();
+  const owners = section === 'areas' ? areaOwners(save, version) : null;
   for (const [id, record] of Object.entries(collection(save, section))) {
-    const name = identity(id, record, type, version);
+    // Player-owned trait copies share their template's display name. Never merge them as definitions.
+    if (type === 'Trait' && record.components?.Trait?.definitionId) continue;
+    let name = type === 'NPC' ? id : identity(id, record, type, version);
+    if (owners) name = areaIdentity(readData(collection(save, 'locations')[owners.get(id)], 'Location', version).name || owners.get(id), name);
     if (index.has(name)) throw new Error(`Ambiguous ${section} entry: ${name}. This save needs manual review.`);
     index.set(name, { id, record });
   }

@@ -77,10 +77,19 @@ export function syntheticSave(sections) {
       if (type === 'Location' && data.areas) {
         save['entities.areas'] ??= {};
         for (const [name, area] of Object.entries(data.areas)) if (typeof area === 'object') {
-          save['entities.areas'][name] = { id: name, components: { Area: { name, ...clone(area) } } };
-          data.areas[name] = true;
+          const areaId = save['entities.areas'][name] ? rid() : name;
+          save['entities.areas'][areaId] = { id: areaId, components: { Area: { name, ...clone(area) } } };
+          delete data.areas[name]; data.areas[areaId] = true;
         }
       }
+    }
+  }
+  for (const location of Object.values(save['entities.locations'] || {})) {
+    const owned = Object.keys(location.components.Location.areas || {});
+    const ids = new Map(owned.map(id => [save['entities.areas']?.[id]?.components.Area.name, id]));
+    for (const id of owned) {
+      const area = save['entities.areas']?.[id]?.components.Area;
+      if (area?.paths) area.paths = area.paths.map(name => ids.get(name) || name);
     }
   }
   return save;
