@@ -2,6 +2,8 @@ import { clone, equal, object, own } from './json.js';
 import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection, areaIdentity, areaOwners } from './adapters.js';
 import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
+import { imageUrls, preserveImageLinks } from './images.js';
+import { newRecordDefaults } from './defaults.js';
 
 const PARTY_TYPES = { quests: 'Quest', questTriggers: 'QuestTrigger', narrativeEvents: 'NarrativeEvent', arcs: 'Arc', objectives: 'Objective' };
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
@@ -42,6 +44,9 @@ export function mergeFields(base, ours, theirs, { runtime = new Set(), authored 
 
 export function mergeSave({ save, base, target, files, rules, idFactory, progress = () => {} }) {
   const adapter = adapterFor(save), output = clone(save), allocate = idFactory || makeIdFactory(output);
+  const completeNew = newRecordDefaults(save), allowedImages = imageUrls(save), keptImages = new Map();
+  const keepArt = (section, before, after) => preserveImageLinks(before, after, allowedImages,
+    () => keptImages.set(section, (keptImages.get(section) || 0) + 1));
   // Legacy realms/resources did not have entry files. Hydrate just those fetched section maps
   // into the same per-entry merge model, including transitions to later ECS entry files.
   const hydrate = (manifest, side) => {
@@ -139,6 +144,9 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     for (const [key, child] of Object.entries(value)) {
       if (key === 'script' || key === 'areas') { result[key] = clone(child); continue; }
       if (key === 'factions' && Array.isArray(child)) { result[key] = child.map(v => reference('factions', v)); continue; }
+      if (key === 'abilities' && Array.isArray(child) && child.every(v => typeof v === 'string')) {
+        result[key] = child.map(v => reference('abilities', v)); continue;
+      }
       if (key === 'paths' && Array.isArray(child)) { result[key] = child.map(v => reference('areas', v, ownerName)); continue; }
       if (key === 'entryAreaId') { result[key] = reference('areas', child, ownerName); continue; }
       if (key === 'locations' && Array.isArray(child)) { result[key] = child.map(v => reference('locations', v)); continue; }
@@ -219,16 +227,13 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     const record = { id, components: {} };
     if (raw?.components?.Template || section === 'triggerDefinitions') record.components.Template = {};
     if (raw?.components?.Order) record.components.Order = clone(raw.components.Order);
-    if (type === 'NPC') { data.status ??= ''; data.portraitUrlSource ??= 'initialGameState'; }
-    if (type === 'Quest') { data.status ??= 'hidden'; data.creationTick ??= 0; }
-    if (type === 'NarrativeEvent') { data.status = 'inactive'; data.turnsActive = 0; data.originId = name; }
-    if (type === 'QuestTrigger') data.originId ??= name;
     if (type === 'Area' && adapter.version === 39) {
       const owner = reference('locations', ownerName);
       if (!owner) { report.blocked.push(`Cannot confirm the v39 parent location for new area ${name}. Output is blocked.`); return; }
       data.parentLocation = owner;
     }
     writeData(record, type, data, adapter);
+    completeNew(section, record, sourceKey || name);
     output[`entities.${section}`] ??= {};
     output[`entities.${section}`][id] = record;
     getIndex(section).set(section === 'areas' ? entryKey : section === 'npcs' ? id : name, { id, record });
@@ -243,7 +248,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     const { section, name } = item, type = TYPES[section];
     if (!type) {
       const current = output[section] || {}, b = rawBase, t = rawTarget;
-      const next = mergeFields(b, current[name], t, { conflict: conflictFor(section, name) });
+      const next = mergeFields(b, current[name], keepArt(section, current[name], t), { conflict: conflictFor(section, name) });
       if (!equal(current[name], next)) {
         output[section] ??= {};
         if (next === undefined) delete output[section][name]; else output[section][name] = next;
@@ -254,10 +259,6 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     const found = findEntry(section, (item.base || item.target)?.key, name, item.ownerName);
     let b = normalize(rawBase, type, name, item.ownerName), t = normalize(rawTarget, type, name, item.ownerName);
     const label = section === 'areas' ? `${item.ownerName} / ${name}` : name;
-    if (found && b === undefined && t !== undefined) {
-      add(section, 'kept', label, 'New release entry collides with an entry already in the save; kept the save entry.');
-      conflictFor(section, label)('', 'Both the save and release introduced this entry independently. Kept the save entry.'); return;
-    }
     if (type === 'Area' && !found && movedAreas.has(areaIdentity(item.ownerName, name))) {
       needsNew(section, `${item.ownerName} / ${name}`, 'Area cannot move between locations.'); return;
     }
@@ -274,6 +275,16 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
         .filter(k => !movedAreas.has(areaIdentity(name, k)))
         .map(k => [reference('areas', k, name), true]));
     }
+    const ours = found ? readData(found.record, type, adapter.version) : undefined;
+    // A removed entity follows the existing protection/removal rules. Otherwise keep
+    // existing art and omit unapproved new URLs before merging (and reporting conflicts).
+    if (t !== undefined) t = keepArt(section, ours, t);
+    if (found && b === undefined && t !== undefined) {
+      const authored = value => Object.fromEntries(Object.entries(value).filter(([key]) => !runtimeFields[type]?.has(key)));
+      if (equal(authored(ours), authored(t))) return;
+      add(section, 'kept', label, 'New release entry collides with an entry already in the save; kept the save entry.');
+      conflictFor(section, label)('', 'Both the save and release introduced this entry independently. Kept the save entry.'); return;
+    }
     if (!found) {
       if (b !== undefined || !t) { if (t) add(section, 'kept', label, 'Absent from the save; kept absent.'); return; }
       if (type === 'Location' && t.areas) {
@@ -284,7 +295,6 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       }
       putNew(section, name, t, rawTarget, item.ownerName, item.target?.key); return;
     }
-    const ours = readData(found.record, type, adapter.version);
     if (type === 'Area' && adapter.version === 39 && t) {
       const desiredOwner = targetAreaOwners.get(found.id) || targetAreaOwners.get(name);
       if (desiredOwner && ours.parentLocation && desiredOwner !== ours.parentLocation) needsNew(section, name, 'Area ownership was kept.');
@@ -297,6 +307,10 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       if (!equal(authoredOurs, authoredBase) || [...runtime].some(k => own(ours, k) && !equal(ours[k], b?.[k]))) {
         add(section, 'kept', name, 'Removed upstream; kept because the save changed it.');
         conflictFor(section, name)('', 'Removed upstream; kept the played entry.'); return;
+      }
+      if (imageUrls(ours).size) {
+        keepArt(section, ours, undefined);
+        add(section, 'kept', label, 'Kept the complete entry and party attachment to preserve its existing image links.'); return;
       }
       delete output[`entities.${section}`][found.id]; getIndex(section).delete(name);
       for (const party of parties(output)) delete party[section]?.[found.id];
@@ -354,17 +368,22 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
           if (!own(b || {}, 'phase')) delete data.phase;
           return data;
         };
+        if (equal(strip(ours), strip(t))) continue;
         if (!equal(strip(ours), strip(b))) {
           add('Trigger', 'kept', item.name, 'Kept a trigger changed during play.');
           conflictFor('Trigger', item.name)('', 'Runtime trigger differs from BASE; kept it.'); continue;
         }
         if (!t) {
+          if (imageUrls(ours).size) {
+            keepArt('Trigger', ours, undefined);
+            add('Trigger', 'kept', item.name, 'Kept the complete trigger and party attachment to preserve its existing image links.'); continue;
+          }
           delete party.triggers[id];
           // Only delete the runtime record after every owner has detached it.
           if (!parties(output).some(p => own(p.triggers, id))) delete output['entities.Trigger'][id];
           add('Trigger', 'removed', item.name, 'Removed an unchanged retired trigger.');
         } else {
-          const next = clone(t);
+          const next = keepArt('Trigger', ours, clone(t));
           if (own(ours, 'definitionId')) next.definitionId = ours.definitionId;
           record.components.Trigger = next;
           add('Trigger', 'updated', item.name, 'Updated a pristine runtime trigger.');
@@ -381,7 +400,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       const id = allocate();
       output['entities.Trigger'] ??= {};
       // No definitionId is needed for a new runtime trigger; this is accepted by the observed editor.
-      output['entities.Trigger'][id] = { id, components: { Trigger: clone(t) } };
+      output['entities.Trigger'][id] = completeNew('Trigger', { id, components: { Trigger: keepArt('Trigger', undefined, clone(t)) } }, item.target.key);
       const order = [...manifestIndex(target).values()].filter(d => d.section === 'triggerDefinitions').map(d => d.name);
       const rank = order.indexOf(item.name), subsequent = new Set(order.slice(rank + 1));
       const refs = {}, existing = Object.keys(party.triggers);
@@ -411,12 +430,16 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       }
       continue;
     }
-    const next = mergeFields(b, output[section], t, { conflict: conflictFor(section, section) });
+    const next = mergeFields(b, output[section], keepArt(section, output[section], t), { conflict: conflictFor(section, section) });
     if (!equal(next, output[section])) {
       if (next === undefined) delete output[section]; else output[section] = next;
       add(section, 'updated', section, 'Merged top-level world settings.');
     }
   }
+  // Also cover storage and companion components, outside normalized entry fields.
+  for (const section of Object.keys(output)) output[section] = keepArt(section.replace(/^entities\./, ''), save[section], output[section]);
+  for (const [section, count] of keptImages) report.needsNewGame.push({ section, name: 'Images', count,
+    message: 'New art arrives only in a new game' });
   validateTriggers(output, report);
   areaOwners(output, adapter.version);
   progress('Merge complete', 1);

@@ -3,14 +3,17 @@ import { parseSave, serialize } from './core/json.js';
 import { detectRelease, planUpdate, manifestIndex } from './core/releases.js';
 import { mergeSave } from './core/merge.js';
 import { fetchPinned, mapLimit } from './network.js';
+import { changedSections } from './core/sections.js';
 
 let save, adapter, world, manifests, rules, catalog, output;
+const sectionOutputs = new Map();
 const post = (type, data) => self.postMessage({ type, ...data });
 const progress = (message, fraction) => post('progress', { message, fraction });
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'load') {
       save = output = undefined;
+      sectionOutputs.clear();
       progress('Reading your save on this computer…', 0);
       save = parseSave(data.file ? await data.file.text() : data.text);
       adapter = adapterFor(save);
@@ -28,6 +31,7 @@ self.onmessage = async ({ data }) => {
       post('detected', { detection, adapter });
     } else if (data.type === 'update') {
       output = undefined;
+      sectionOutputs.clear();
       if (!save || !manifests) throw new Error('Read your save first.');
       const bi = world.releases.findIndex(r => r.label === data.base), ti = world.releases.findIndex(r => r.label === data.target);
       if (bi < 0 || ti < bi) throw new Error('Choose a target release at or after the save’s starting release. Downgrades are not supported.');
@@ -50,12 +54,20 @@ self.onmessage = async ({ data }) => {
         // Serialization lives here, including validation of the final document.
         JSON.parse(text);
         output = new TextEncoder().encode(text);
-        post('report', { report: result.report, preview: text.slice(0, 2000), bytes: output.byteLength });
+        const sections = [];
+        for (const name of changedSections(save, result.save)) {
+          const bytes = new TextEncoder().encode(serialize(result.save[name] ?? null));
+          sectionOutputs.set(name, bytes);
+          sections.push({ name, bytes: bytes.byteLength });
+        }
+        post('report', { report: result.report, sections, preview: text.slice(0, 2000), bytes: output.byteLength });
       } else post('report', { report: result.report, bytes: 0 });
     } else if (data.type === 'export') {
       if (!output) throw new Error('There is no valid updated save to export.');
-      const bytes = output.slice();
-      self.postMessage({ type: 'export', buffer: bytes.buffer }, [bytes.buffer]);
+      const source = data.section === undefined ? output : sectionOutputs.get(data.section);
+      if (!source) throw new Error('There is no changed section with that name.');
+      const bytes = source.slice();
+      self.postMessage({ type: 'export', section: data.section, buffer: bytes.buffer }, [bytes.buffer]);
     }
-  } catch (error) { output = undefined; post('error', { message: error.message || String(error) }); }
+  } catch (error) { output = undefined; sectionOutputs.clear(); post('error', { message: error.message || String(error) }); }
 };

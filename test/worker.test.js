@@ -31,6 +31,15 @@ test('actual browser worker completes parse → detect → fetch changed entries
     worker.postMessage({ type: 'export' });
     const exported = await wait('export'), save = JSON.parse(new TextDecoder().decode(exported.buffer));
     assert.equal(Object.values(save['entities.Trigger']).find(r => r.components.Trigger.name === 'A').components.Trigger.script, 'updated');
+    assert.deepEqual(report.sections.map(s => s.name), ['entities.triggerDefinitions', 'entities.Trigger']);
+    for (const section of report.sections) {
+      worker.postMessage({ type: 'export', section: section.name });
+      const part = await wait('export'), text = new TextDecoder().decode(part.buffer);
+      assert.equal(part.section, section.name);
+      assert.equal(part.buffer.byteLength, section.bytes);
+      assert.deepEqual(JSON.parse(text), save[section.name], 'pasteable section value, without a top-level wrapper');
+      assert.equal(text, JSON.stringify(save[section.name], null, 2));
+    }
     assert.ok(inbox.some(m => m.type === 'progress'));
     worker.postMessage({ type: 'update', base: 'two', target: 'one' });
     const error = await new Promise(resolve => worker.once('message', resolve));

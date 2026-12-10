@@ -12,7 +12,9 @@ python -m http.server 8000
 
 Open `http://localhost:8000`. Opening `index.html` directly as a file will not load ES modules or the worker. GitHub Pages can serve this directory unchanged; publishing is left to the maintainer.
 
-Make a backup in **Settings → Game → Save a Copy**, then export **State Editor → All Sections**. Choose the world and upload the JSON file or paste it. Check the detected release, choose a target, review the report, and download or copy the updated JSON. Paste it into All Sections and choose **Review changes → Save changes**.
+Make a backup in **Settings → Game → Save a Copy**, then use **State Editor → All Sections → Download JSON**. Choose the world and open that file in the updater. Check the detected release, choose a target, and review the report. For each changed section, use its Copy or Download button, select that section in State Editor, select all in its editor, and paste. Drafts stay across sections. After all sections are pasted, choose **Review changes → Save changes** once. Whole-save copying is also available for small saves; pasting a large All Sections document can freeze Voyage.
+
+Existing image links are preserved. Unapproved new image URLs are omitted; the report summarizes this as “New art arrives only in a new game” once per affected section.
 
 The page supports v38/revision 7. The v39/revision 4 beta and v39/revision 3 alpha adapters are **untested until a real v39 save sample is checked**. Unknown formats are refused. A computer is needed for large saves.
 

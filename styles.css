@@ -42,6 +42,10 @@ th,td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line);
 th:first-child,td:first-child { text-align:left; }
 pre { overflow:auto; max-height:260px; font:12px/1.5 ui-monospace,monospace; }
 .actions { display:flex; flex-wrap:wrap; gap:10px; }
+.section-exports { list-style:none; padding:0; }
+.section-exports li { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
+.section-exports span { flex:1; min-width:180px; }
+.section-exports button { margin:0; }
 footer { font-size:.8rem; padding-bottom:48px; }
 [hidden] { display:none !important; }
 @media(max-width:480px) { header,main,footer { padding:20px 16px; } header { padding-top:36px; } section { padding:20px 16px; } h2 { font-size:1.4rem; } button { width:100%; } .actions { gap:0; } }

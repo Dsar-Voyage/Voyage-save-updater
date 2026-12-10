@@ -21,7 +21,7 @@
   </section>
   <p class="phone">A computer is needed to copy large saves. On a computer, choosing a JSON file is usually faster than pasting 15–30 MB of text.</p>
   <section aria-labelledby="input-title"><h2 id="input-title"><span class="step">1</span> Open your save</h2>
-    <p>Open <strong>Settings → Creator Tools → State Editor → All Sections</strong>. Select all, copy, and paste below, or choose the JSON file you saved.</p>
+    <p>Open <strong>Settings → Creator Tools → State Editor → All Sections</strong> and use Voyage’s <strong>Download JSON</strong> button. This is the reliable way to export your save; copying 15 MB from the editor fails in some browsers. Choose the downloaded file below. You can also paste a small save.</p>
     <label for="world">World</label><select id="world" disabled><option>Loading world catalog…</option></select>
     <div id="drop" class="drop"><label for="file">Choose a .json file, or drop one here</label><input type="file" id="file" accept=".json,application/json"><p id="filename"></p></div>
     <label for="input">Or paste All Sections JSON</label><textarea id="input" rows="6" spellcheck="false" placeholder="Paste the complete JSON object here…"></textarea>
@@ -40,10 +40,16 @@
     <p id="report-summary"></p><div class="table-wrap"><table><caption>Changes by section</caption><thead><tr><th>Section</th><th>Added</th><th>Updated</th><th>Removed</th><th>Kept</th></tr></thead><tbody id="counts"></tbody></table></div>
     <div id="report-details"></div>
     <label class="check"><input type="checkbox" id="reviewed"> I reviewed the report, including conflicts and anything that needs a new game.</label>
-    <div class="actions"><button id="download" disabled>Download updated JSON</button><button id="copy" class="secondary" disabled>Copy updated JSON</button><button id="download-report" class="secondary">Download change report</button></div>
+    <h3>Paste one changed section at a time</h3>
+    <p>In <strong>State Editor</strong>, click the section name in the list, select all in its editor, and paste that section’s JSON. Repeat for each section below. <strong>Drafts stay across sections.</strong> After pasting all sections, choose <strong>Review changes → Save changes</strong> once.</p>
+    <ul id="section-exports" class="section-exports" aria-label="Changed sections"></ul>
+    <details><summary>Whole save file</summary><p id="whole-save-note"></p>
+      <div class="actions"><button id="download" disabled>Download whole save JSON</button><button id="copy" class="secondary" disabled>Copy whole save JSON</button></div>
+    </details>
+    <button id="download-report" class="secondary">Download change report</button>
     <p id="export-status" role="status" aria-live="polite"></p>
     <details><summary>JSON preview (first 2,000 characters)</summary><pre id="preview"></pre></details>
-    <p>Back in <strong>State Editor → All Sections</strong>, select all, paste the updated JSON, then choose <strong>Review changes → Save changes</strong>. Reload and play a turn. If the editor session expired, close and reopen it first.</p>
+    <p>After saving, reload and play a turn. If the editor session expired, close and reopen it first.</p>
     <p>Some story moments may have already passed in your save. Restore your backup if you need to undo an update.</p>
   </section>
   <noscript>This updater requires JavaScript to process your save locally.</noscript>

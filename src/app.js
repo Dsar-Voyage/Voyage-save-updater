@@ -1,9 +1,9 @@
 const $ = id => document.getElementById(id);
-let catalog, worker, file, busy = false, blob, report, downloadUrl;
+let catalog, worker, file, busy = false, blob, report;
+let sectionExports = [];
 function clearOutput() {
   blob = report = undefined;
-  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-  downloadUrl = undefined;
+  sectionExports = []; $('section-exports').replaceChildren();
   $('report-panel').hidden = true; $('reviewed').checked = false;
   $('export-status').textContent = ''; updateButtons();
 }
@@ -12,6 +12,7 @@ function updateButtons() {
   $('update').disabled = busy || !$('backup').checked || !$('base').value || !$('target').value;
   const ready = !busy && !!blob && $('backup').checked && $('reviewed').checked;
   $('copy').disabled = $('download').disabled = !ready;
+  for (const section of sectionExports) section.copy.disabled = section.download.disabled = !ready || !section.blob;
   $('world').disabled = busy || !catalog;
   $('base').disabled = $('target').disabled = busy;
   $('input').disabled = $('file').disabled = busy;
@@ -80,11 +81,37 @@ function receive({ data }) {
       details.append(summary, list); $('report-details').append(details);
     }
     $('preview').textContent = data.preview || '';
+    $('copy').hidden = data.bytes > 5 * 1048576;
+    $('whole-save-note').textContent = data.bytes > 5 * 1048576 ?
+      'This is a large save. Paste each changed section separately; pasting All Sections can freeze Voyage for 15 minutes or longer. The whole file is available as a backup.' :
+      'For small saves, you can also copy or download the whole file and paste it into All Sections.';
+    $('section-exports').replaceChildren(); sectionExports = [];
+    for (const { name, bytes } of data.sections || []) {
+      const row = document.createElement('li'), label = document.createElement('span');
+      label.textContent = `${name.replace(/^entities\./, '')} · ${(bytes / 1048576).toFixed(2)} MB`;
+      const copy = document.createElement('button'), downloadButton = document.createElement('button');
+      copy.textContent = 'Copy'; downloadButton.textContent = 'Download'; downloadButton.className = 'secondary';
+      copy.setAttribute('aria-label', `Copy ${name}`); downloadButton.setAttribute('aria-label', `Download ${name}`);
+      const section = { name, copy, download: downloadButton };
+      copy.addEventListener('click', () => copyJson(section.blob, `Copied ${name.replace(/^entities\./, '')}. Paste it into that section in the State Editor.`));
+      downloadButton.addEventListener('click', () => {
+        if (!section.blob) return;
+        download(section.blob, `voyage-${world().id}-${$('target').value}-${name}.json`);
+        $('export-status').textContent = `Downloaded ${name.replace(/^entities\./, '')}.`;
+      });
+      row.append(label, copy, downloadButton); $('section-exports').append(row); sectionExports.push(section);
+    }
     $('report-panel').hidden = false; setBusy(false);
-    if (data.bytes) worker.postMessage({ type: 'export' });
+    if (data.bytes) {
+      worker.postMessage({ type: 'export' });
+      for (const section of sectionExports) worker.postMessage({ type: 'export', section: section.name });
+    }
     $('report-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (data.type === 'export') {
-    blob = new Blob([data.buffer], { type: 'application/json' }); updateButtons();
+    const exported = new Blob([data.buffer], { type: 'application/json' });
+    if (data.section === undefined) blob = exported;
+    else { const section = sectionExports.find(s => s.name === data.section); if (section) section.blob = exported; }
+    updateButtons();
   }
 }
 
@@ -118,13 +145,15 @@ function download(value, name) {
 }
 $('download').addEventListener('click', () => { if (blob) { download(blob, `voyage-${world().id}-${$('target').value}-updated.json`); $('export-status').textContent = 'Updated JSON downloaded. Keep your original backup.'; } });
 $('download-report').addEventListener('click', () => { if (report) download(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), 'voyage-update-report.json'); });
-$('copy').addEventListener('click', async () => {
+async function copyJson(value, message) {
+  if (!value) return;
   try {
-    if (navigator.clipboard?.write && globalThis.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([blob], { type: 'text/plain' }) })]);
-    else await navigator.clipboard.writeText(await blob.text());
-    $('export-status').textContent = 'Updated JSON copied. Paste it into All Sections in the State Editor.';
-  } catch { $('export-status').textContent = 'Your browser could not copy this large save. Download the JSON file and open it in a text editor on a computer to select all and copy.'; }
-});
+    if (navigator.clipboard?.write && globalThis.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([value], { type: 'text/plain' }) })]);
+    else await navigator.clipboard.writeText(await value.text());
+    $('export-status').textContent = message;
+  } catch { $('export-status').textContent = 'Your browser could not copy this JSON. Download this section and open it in a text editor on a computer to select all and copy.'; }
+}
+$('copy').addEventListener('click', () => copyJson(blob, 'Updated JSON copied. Paste it into All Sections in the State Editor.'));
 try {
   const response = await fetch('catalog.json', { credentials: 'omit' });
   if (!response.ok) throw new Error('catalog');
