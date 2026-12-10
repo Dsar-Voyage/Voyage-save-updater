@@ -1,5 +1,5 @@
 import { clone, equal, object, own } from './json.js';
-import { TYPES, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection } from './adapters.js';
+import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection } from './adapters.js';
 import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
 
@@ -14,7 +14,8 @@ export function makeIdFactory(save, random = bytes => globalThis.crypto.getRando
   return () => {
     for (let attempt = 0; attempt < 1000; attempt++) {
       const id = Array.from(random(new Uint8Array(8)), byte => ID_ALPHABET[byte & 63]).join('');
-      if (!used.has(id)) { used.add(id); return id; }
+      // Integer-index object keys sort ahead of other keys, breaking Party.triggers run order.
+      if (!/^\d{8}$/.test(id) && !used.has(id)) { used.add(id); return id; }
     }
     throw new Error('Could not allocate an unused entity ID. No output was produced.');
   };
@@ -41,6 +42,22 @@ export function mergeFields(base, ours, theirs, { runtime = new Set(), authored 
 
 export function mergeSave({ save, base, target, files, rules, idFactory, progress = () => {} }) {
   const adapter = adapterFor(save), output = clone(save), allocate = idFactory || makeIdFactory(output);
+  // Legacy realms/resources did not have entry files. Hydrate just those fetched section maps
+  // into the same per-entry merge model, including transitions to later ECS entry files.
+  const hydrate = (manifest, side) => {
+    const result = { ...manifest, entries: { ...manifest.entries } };
+    for (const section of Object.keys(manifest.sections)) {
+      const type = TYPES[logicalSection(section)], values = files[`${side}:sections/${section}.json`];
+      if (!type || result.entries[section] || !values) continue;
+      result.entries[section] = {};
+      for (const [key, value] of Object.entries(values)) {
+        const data = readData(value, type);
+        result.entries[section][key] = { name: data.name || key, inline: value, sha: 'inline:' + JSON.stringify(value) };
+      }
+    }
+    return result;
+  };
+  base = hydrate(base, 'base'); target = hydrate(target, 'target');
   const report = { sections: {}, changes: [], conflicts: [], needsNewGame: [], warnings: [], blocked: [] };
   if (adapter.warning) report.warnings.push(adapter.warning);
   const add = (section, kind, name, message) => {
@@ -67,6 +84,17 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     refMaps[section] = map;
   }
   const reference = (section, value) => refMaps[section]?.get(value) ?? value;
+  const areaOwners = () => {
+    const owners = new Map();
+    for (const [id, record] of Object.entries(collection(output, 'locations'))) {
+      for (const area of Object.keys(readData(record, 'Location', adapter.version).areas || {})) owners.set(area, id);
+    }
+    if (adapter.version === 39) for (const [id, record] of Object.entries(collection(output, 'areas'))) {
+      const parent = record.components?.Area?.parentLocation;
+      if (parent) owners.set(id, parent);
+    }
+    return owners;
+  };
   const translate = value => {
     if (!value || typeof value !== 'object') return value;
     if (Array.isArray(value)) return value.map(translate);
@@ -77,10 +105,14 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       if (key === 'paths' && Array.isArray(child)) { result[key] = child.map(v => reference('areas', v)); continue; }
       const sections = { questId: 'quests', objectiveId: 'objectives', eventId: 'narrativeEvents',
         location: 'locations', questLocation: 'locations', region: 'regions', realm: 'realms',
-        faction: 'factions', worldVoiceId: 'worldVoices', parentLocation: 'locations' };
+        currentLocation: 'locations', faction: 'factions', npc: 'npcs', skill: 'skills', trait: 'traits',
+        ability: 'abilities', resource: 'resourceSettings', worldVoiceId: 'worldVoices', parentLocation: 'locations' };
+      if (adapter.version === 39 && ['area', 'currentArea'].includes(key)) { result[key] = reference('areas', child); continue; }
       if (typeof child === 'string' && sections[key]) result[key] = reference(sections[key], child);
       else if (key === 'value' && ['party-location', 'npc-location'].includes(value.type)) result[key] = reference('locations', child);
       else if (key === 'value' && adapter.version === 39 && ['party-area', 'npc-area'].includes(value.type)) result[key] = reference('areas', child);
+      else if (key === 'value' && ['player-traits', 'npc-traits'].includes(value.type)) result[key] = Array.isArray(child) ? child.map(v => reference('traits', v)) : reference('traits', child);
+      else if (key === 'variable' && ['trait', 'skill'].includes(value.type)) result[key] = reference(value.type === 'trait' ? 'traits' : 'skills', child);
       else result[key] = translate(child);
     }
     return result;
@@ -89,7 +121,9 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     if (raw === undefined) return undefined;
     const data = readData(raw, type);
     if (!data.name && type !== 'NarrativeEvent') data.name = name;
-    return translate(data);
+    const translated = translate(data);
+    if (type === 'NPC' && translated.type) translated.type = reference('npcTypes', translated.type);
+    return translated;
   };
   const plan = planUpdate(base, target, rules);
   // Reserve IDs before applying records, so cross-references also resolve to new runtime entities.
@@ -155,14 +189,19 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     }
     if (!found) {
       if (b !== undefined || !t) { if (t) add(section, 'kept', name, 'Absent from the save; kept absent.'); return; }
-      if (type === 'Location' && t.areas) for (const area of Object.keys(t.areas)) {
-        if (Object.values(collection(output, 'locations')).some(r => own(readData(r, 'Location', adapter.version).areas || {}, area))) {
+      if (type === 'Location' && t.areas) {
+        const owners = areaOwners();
+        for (const area of Object.keys(t.areas)) if (owners.has(area)) {
           needsNew(section, name, `Area ${area} cannot move into a new location.`); delete t.areas[area];
         }
       }
       putNew(section, name, t, rawTarget, areaOwner); return;
     }
     const ours = readData(found.record, type, adapter.version);
+    if (b === undefined && t !== undefined) {
+      add(section, 'kept', name, 'New release entry collides with an entry already in the save; kept the save entry.');
+      conflictFor(section, name)('', 'Both the save and release introduced this entry independently. Kept the save entry.'); return;
+    }
     if (type === 'Area' && adapter.version === 39 && t) {
       const desiredOwner = targetAreaOwners.get(found.id) || targetAreaOwners.get(name);
       if (desiredOwner && ours.parentLocation && desiredOwner !== ours.parentLocation) needsNew(section, name, 'Area ownership was kept.');
@@ -192,10 +231,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       if (b) { delete b.x; delete b.y; }
     }
     if (type === 'Location' && t.areas) {
-      const existingOwners = new Map();
-      for (const [id, record] of Object.entries(collection(output, 'locations'))) {
-        for (const area of Object.keys(readData(record, 'Location', adapter.version).areas || {})) existingOwners.set(area, id);
-      }
+      const existingOwners = areaOwners();
       const safe = { ...(ours.areas || {}) };
       for (const area of Object.keys(t.areas)) {
         if (existingOwners.has(area) && existingOwners.get(area) !== found.id) needsNew(section, name, `Area ${area} cannot move between locations.`);

@@ -19,6 +19,8 @@ export const runtimeFields = {
   WorldLore: new Set(['gameTick', 'lastUsedTick']),
   Trigger: new Set(['definitionId']),
   QuestTrigger: new Set(['originId']),
+  Arc: new Set(['status', 'progress', 'creationTick', 'completedTick']),
+  Objective: new Set(['status', 'progress', 'creationTick', 'completedTick']),
 };
 const splitTypes = new Set(['Realm', 'Region', 'Location', 'Area', 'Faction']);
 const companions = {
@@ -93,6 +95,7 @@ export function writeData(record, type, data, adapter) {
   }
   if (type === 'Location') {
     if (data.region !== undefined) role.parentRegion = data.region;
+    if (!role.entryAreaId && data.areas && Object.keys(data.areas).length) role.entryAreaId = Object.keys(data.areas)[0];
     if (data.x !== undefined || data.y !== undefined) {
       c.Transform.position ??= {};
       for (const key of ['x', 'y']) if (data[key] !== undefined) c.Transform.position[key] = data[key];

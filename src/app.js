@@ -20,8 +20,9 @@ function setBusy(value) { busy = value; $('activity').hidden = !value; updateBut
 function showError(message) { $('error').hidden = false; $('error').textContent = message; setBusy(false); }
 function resetWorker() {
   worker?.terminate(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-  worker.onmessage = receive;
-  worker.onerror = () => showError('The worker stopped. Read your original save again. For a large save, choose a JSON file.');
+  const active = worker;
+  worker.onmessage = event => { if (worker === active) receive(event); };
+  worker.onerror = () => { if (worker === active) showError('The worker stopped. Read your original save again. For a large save, choose a JSON file.'); };
 }
 function world() { return catalog.worlds.find(w => w.id === $('world').value); }
 function option(select, text, value) { const node = document.createElement('option'); node.textContent = text; node.value = value; select.append(node); }
@@ -128,6 +129,7 @@ try {
   const response = await fetch('catalog.json', { credentials: 'omit' });
   if (!response.ok) throw new Error('catalog');
   catalog = await response.json(); $('world').replaceChildren();
+  for (const entry of catalog.worlds) for (const release of entry.releases) delete release.triggerRecipes;
   for (const entry of catalog.worlds) option($('world'), entry.name, entry.id);
   updateButtons();
 } catch { showError('Could not load the world catalog. Open this page through a local web server or GitHub Pages, then reload.'); }

@@ -36,10 +36,14 @@ export function planUpdate(base, target, rules) {
   }
   const settings = [];
   for (const section of new Set([...Object.keys(base.sections), ...Object.keys(target.sections)])) {
-    if (META.has(section) || own(base.entries, section) || own(target.entries, section)) continue;
+    if (META.has(section)) continue;
     if (base.sections[section] === target.sections[section]) continue;
+    const wholeEntity = TYPES[logicalSection(section)] &&
+      ((!own(base.entries, section) && own(base.sections, section)) || (!own(target.entries, section) && own(target.sections, section)));
+    if (!wholeEntity && (own(base.entries, section) || own(target.entries, section))) continue;
     settings.push(section);
     for (const [side, manifest] of [['base', base], ['target', target]]) if (own(manifest.sections, section)) {
+      if (wholeEntity && own(manifest.entries, section)) continue;
       const path = `sections/${section}.json`;
       requests.set(`${side}:${path}`, { side, path, sha: manifest.sections[section], section: true });
     }
@@ -51,6 +55,7 @@ export function planUpdate(base, target, rules) {
 
 export function entryValue(files, side, descriptor) {
   if (!descriptor) return undefined;
+  if (own(descriptor, 'inline')) return descriptor.inline;
   return files[`${side}:entries/${descriptor.sourceSection}/${descriptor.file}`]?.[descriptor.key];
 }
 
