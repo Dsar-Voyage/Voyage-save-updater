@@ -1,0 +1,7 @@
+{
+  "id": "marvel-dc",
+  "neverAddTriggers": [],
+  "loaderTriggers": [],
+  "readOnlyStorage": [],
+  "notes": "No read-only loader table family is confirmed in the reference sources. Keep every storage key."
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'; connect-src 'self' https://raw.githubusercontent.com/Dsar-Voyage/Dsar-Voyage-MHA-Public-Update/ https://raw.githubusercontent.com/Dsar-Voyage/Marvel-dc-combined-update-repo/ https://raw.githubusercontent.com/Dsar-Voyage/Astravael-Nexara-update-repo/; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Voyage Save Updater · by Dsar</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+<header><span class="eyebrow">KEEP YOUR STORY GOING</span><h1>Voyage Save Updater <small>· by Dsar</small></h1>
+  <p>Bring your save up to date with a newer world release, while keeping your story and progress.</p>
+  <p class="privacy">Everything runs in your browser. Your save never leaves your computer.</p>
+</header>
+<main>
+  <section class="backup" aria-labelledby="backup-title"><h2 id="backup-title">First, make a backup</h2>
+    <p>In Voyage, open <strong>Settings → Game → Save a Copy</strong> before changing anything.</p>
+    <label class="check"><input type="checkbox" id="backup"> I made a backup copy of this save.</label>
+  </section>
+  <p class="phone">A computer is needed to copy large saves. On a computer, choosing a JSON file is usually faster than pasting 15–30 MB of text.</p>
+  <section aria-labelledby="input-title"><h2 id="input-title"><span class="step">1</span> Open your save</h2>
+    <p>Open <strong>Settings → Creator Tools → State Editor → All Sections</strong>. Select all, copy, and paste below, or choose the JSON file you saved.</p>
+    <label for="world">World</label><select id="world" disabled><option>Loading world catalog…</option></select>
+    <div id="drop" class="drop"><label for="file">Choose a .json file, or drop one here</label><input type="file" id="file" accept=".json,application/json"><p id="filename"></p></div>
+    <label for="input">Or paste All Sections JSON</label><textarea id="input" rows="6" spellcheck="false" placeholder="Paste the complete JSON object here…"></textarea>
+    <button id="analyze" disabled>Read save and detect release</button>
+  </section>
+  <div id="activity" role="status" aria-live="polite" hidden><p id="progress-text"></p><progress id="progress" max="1"></progress><button id="cancel" class="secondary">Cancel</button></div>
+  <p id="error" class="error" role="alert" hidden></p>
+  <section id="release-panel" aria-labelledby="release-title" hidden><h2 id="release-title"><span class="step">2</span> Choose the update</h2>
+    <p id="detected"></p><p id="adapter-warning" class="warning" hidden></p><p id="confidence" class="warning" hidden></p>
+    <label for="base">Your save’s starting release</label><select id="base"></select>
+    <details><summary>Release match rates</summary><ul id="matches"></ul></details>
+    <label for="target">Target release</label><select id="target"></select>
+    <button id="update" disabled>Build update and review changes</button>
+  </section>
+  <section id="report-panel" aria-labelledby="report-title" hidden><h2 id="report-title"><span class="step">3</span> Review your changes</h2>
+    <p id="report-summary"></p><div class="table-wrap"><table><caption>Changes by section</caption><thead><tr><th>Section</th><th>Added</th><th>Updated</th><th>Removed</th><th>Kept</th></tr></thead><tbody id="counts"></tbody></table></div>
+    <div id="report-details"></div>
+    <label class="check"><input type="checkbox" id="reviewed"> I reviewed the report, including conflicts and anything that needs a new game.</label>
+    <div class="actions"><button id="download" disabled>Download updated JSON</button><button id="copy" class="secondary" disabled>Copy updated JSON</button><button id="download-report" class="secondary">Download change report</button></div>
+    <p id="export-status" role="status" aria-live="polite"></p>
+    <details><summary>JSON preview (first 2,000 characters)</summary><pre id="preview"></pre></details>
+    <p>Back in <strong>State Editor → All Sections</strong>, select all, paste the updated JSON, then choose <strong>Review changes → Save changes</strong>. Reload and play a turn. If the editor session expired, close and reopen it first.</p>
+    <p>Some story moments may have already passed in your save. Restore your backup if you need to undo an update.</p>
+  </section>
+  <noscript>This updater requires JavaScript to process your save locally.</noscript>
+</main>
+<footer>Community tool by Dsar. Not affiliated with Voyage or Latitude. Public release files are cached locally; your save is kept only in this tab’s memory.</footer>
+</body>
+</html>

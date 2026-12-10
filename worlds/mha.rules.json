@@ -1,0 +1,8 @@
+{
+  "id": "mha",
+  "neverAddTriggers": ["^Battle Trial: lottery", "^Mechanics: level[ -]cap"],
+  "loaderTriggers": ["^Pack: load", "^Event Lazy: load"],
+  "readOnlyStorage": ["^L_p", "^L_ev_", "^EVY"],
+  "eventChunkPrefix": "L_ev_",
+  "notes": "Lottery variants, path-pruned level caps and consumed one-shots must not be restored. Only JSON loader constants are read; scripts are never executed. Unknown storage keys keep their save value."
+}

@@ -1,0 +1,113 @@
+import { clone, hash, own } from './json.js';
+import { logicalSection, TYPES, indexCollection, readData, collection, parties } from './adapters.js';
+
+export const META = new Set(['heroesVersion', 'compatibilityRevision', 'mods']);
+export function manifestIndex(manifest) {
+  const result = new Map();
+  for (const [sourceSection, entries] of Object.entries(manifest.entries)) {
+    const section = logicalSection(sourceSection);
+    for (const [key, info] of Object.entries(entries)) {
+      const name = section === 'narrativeEvents' ? key : info.name || key;
+      result.set(`${section}\0${name}`, { ...info, section, sourceSection, key, name });
+    }
+  }
+  return result;
+}
+
+// Only changed files are requested. Target loader entries are also needed to refresh the read-only tables.
+export function planUpdate(base, target, rules) {
+  const before = manifestIndex(base), after = manifestIndex(target), entries = [], requests = new Map();
+  const request = (side, descriptor) => {
+    const path = `entries/${descriptor.sourceSection}/${descriptor.file}`;
+    requests.set(`${side}:${path}`, { side, path, sha: descriptor.sha });
+  };
+  const pairs = [], matched = new Set();
+  for (const [id, t] of after) {
+    const b = before.get(id) || [...before.values()].find(d => d.section === t.section && d.key === t.key && !matched.has(d));
+    if (b) matched.add(b);
+    pairs.push([b, t]);
+  }
+  for (const b of before.values()) if (!matched.has(b)) pairs.push([b, undefined]);
+  for (const [b, t] of pairs) {
+    if (b?.sha === t?.sha) continue;
+    if (b) request('base', b);
+    if (t) request('target', t);
+    entries.push({ section: (t || b).section, name: b?.name || t.name, base: b, target: t });
+  }
+  const settings = [];
+  for (const section of new Set([...Object.keys(base.sections), ...Object.keys(target.sections)])) {
+    if (META.has(section) || own(base.entries, section) || own(target.entries, section)) continue;
+    if (base.sections[section] === target.sections[section]) continue;
+    settings.push(section);
+    for (const [side, manifest] of [['base', base], ['target', target]]) if (own(manifest.sections, section)) {
+      const path = `sections/${section}.json`;
+      requests.set(`${side}:${path}`, { side, path, sha: manifest.sections[section], section: true });
+    }
+  }
+  for (const t of after.values()) if (t.section === 'triggerDefinitions' &&
+      rules.loaderTriggers.some(pattern => new RegExp(pattern).test(t.name))) request('target', t);
+  return { entries, settings, requests: [...requests.values()] };
+}
+
+export function entryValue(files, side, descriptor) {
+  if (!descriptor) return undefined;
+  return files[`${side}:entries/${descriptor.sourceSection}/${descriptor.file}`]?.[descriptor.key];
+}
+
+export async function detectRelease(save, adapter, releases, manifests, progress = () => {}) {
+  const definitions = indexCollection(save, 'triggerDefinitions', adapter.version);
+  const runtime = new Map();
+  const active = new Set(parties(save).flatMap(p => Object.keys(p.triggers)));
+  for (const [id, record] of Object.entries(collection(save, 'Trigger'))) {
+    const data = record.components?.Trigger;
+    if (data && active.has(id)) runtime.set(data.name, data);
+  }
+  const locationNames = new Map(Object.entries(collection(save, 'locations')).map(([id, r]) =>
+    [id, readData(r, 'Location', adapter.version).name]));
+  const normalizedHashes = new Map();
+  const results = [];
+  for (let i = 0; i < releases.length; i++) {
+    const release = releases[i], manifest = manifests[i];
+    const sourceIds = new Map(Object.entries(manifest.entries.locations || {}).map(([id, d]) => [d.name, id]));
+    let matched = 0, compared = 0;
+    for (const [key, descriptor] of Object.entries(manifest.entries.triggerDefinitions || {})) {
+      const recipe = release.triggerRecipes[key];
+      const name = descriptor.name || key;
+      // Runtime copies reveal mixed or player-edited scripts; template copies provide extra evidence.
+      const candidates = [runtime.get(name), definitions.get(name)?.record.components?.TriggerDefinition].filter(Boolean);
+      if (!candidates.length) continue;
+      compared++;
+      let found = false;
+      for (const value of candidates) {
+        const data = {};
+        for (const field of recipe.fields) if (own(value, field)) data[field] = clone(value[field]);
+        // Typed locations are IDs in saves. Scripts and prose remain untouched.
+        normalizeTypedLocations(data, locationNames, sourceIds);
+        const entry = recipe.envelope ? { ...clone(recipe.envelope),
+          components: { ...clone(recipe.envelope.components), TriggerDefinition: data } } : data;
+        const cacheKey = JSON.stringify([entry, recipe.numbers]);
+        let sha = normalizedHashes.get(cacheKey);
+        if (!sha) { sha = await hash(entry, recipe.numbers); normalizedHashes.set(cacheKey, sha); }
+        if (sha === descriptor.sha) { found = true; break; }
+      }
+      if (found) matched++;
+    }
+    results.push({ label: release.label, matched, compared, rate: compared ? matched / compared : 0 });
+    progress(`Fingerprinting release ${release.label}`, (i + 1) / releases.length);
+  }
+  results.sort((a, b) => b.rate - a.rate || b.compared - a.compared ||
+    releases.findIndex(r => r.label === b.label) - releases.findIndex(r => r.label === a.label));
+  const best = results[0], runner = results[1];
+  const confident = best.compared >= 10 && best.rate >= 0.8 && (!runner || best.rate - runner.rate >= 0.015);
+  return { best, results, confident, reason: confident ? 'Strong content match.' :
+    'Low confidence or several releases match closely. Choose the release your save started on before continuing.' };
+}
+
+function normalizeTypedLocations(value, names, sourceIds) {
+  if (!value || typeof value !== 'object') return;
+  if (value.type === 'party-location' || value.type === 'npc-location') {
+    if (names.has(value.value)) value.value = sourceIds.get(names.get(value.value)) || names.get(value.value);
+  }
+  if (value.type === 'npc-placement' && names.has(value.location)) value.location = sourceIds.get(names.get(value.location)) || names.get(value.location);
+  for (const [key, child] of Object.entries(value)) if (key !== 'script') normalizeTypedLocations(child, names, sourceIds);
+}

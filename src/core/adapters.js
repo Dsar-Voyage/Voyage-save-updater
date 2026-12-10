@@ -1,0 +1,120 @@
+import { clone, object } from './json.js';
+
+export const TYPES = {
+  realms: 'Realm', regions: 'Region', locations: 'Location', areas: 'Area', factions: 'Faction',
+  npcs: 'NPC', worldLore: 'WorldLore', itemTypes: 'ItemDefinition', npcTypes: 'NPCType',
+  resourceSettings: 'Resource', skills: 'Skill', abilities: 'Ability', storyStarts: 'StoryStart',
+  gameModes: 'GameMode', traits: 'Trait', traitCategories: 'TraitCategory',
+  premadeCharacters: 'PremadeCharacter', quests: 'Quest', questTriggers: 'QuestTrigger',
+  triggerDefinitions: 'TriggerDefinition', narrativeEvents: 'NarrativeEvent', worldVoices: 'WorldVoice',
+  arcs: 'Arc', objectives: 'Objective',
+};
+export const logicalSection = section => section.replace(/^parties\./, '').replace(/^resources$/, 'resourceSettings');
+export const runtimeFields = {
+  NPC: new Set(['currentLocation', 'currentArea', 'status', 'level', 'hpCurrent', 'hpMax', 'health', 'maxHealth',
+    'stamina', 'resources', 'relationships', 'relationship', 'relationshipStage', 'inventory', 'experience',
+    'portraitUrlSource', 'gameTick', 'lastUsedTick']),
+  Quest: new Set(['status', 'creationTick', 'completedTick', 'progress', 'objectives']),
+  NarrativeEvent: new Set(['status', 'turnsActive', 'originId']),
+  WorldLore: new Set(['gameTick', 'lastUsedTick']),
+  Trigger: new Set(['definitionId']),
+  QuestTrigger: new Set(['originId']),
+};
+const splitTypes = new Set(['Realm', 'Region', 'Location', 'Area', 'Faction']);
+const companions = {
+  name: ['Name', 'name'], basicInfo: ['Description', 'text'], description: ['Description', 'text'],
+  hiddenInfo: ['Secrets', 'text'], initialKnown: ['Discovery', 'initialKnown'], hidden: ['Discovery', 'hidden'],
+  images: ['SceneImages'], factions: ['FactionPresence', 'factionIds'], paths: ['PlacePaths', 'placeIds'],
+  npcLevelRange: ['NPCLevelRange'], visualTags: ['VisualTags', 'tags'], radius: ['CircleCollider2D', 'radius'],
+  complexityType: ['DetailGeneration', 'complexityType'], detailType: ['DetailGeneration', 'detailType'],
+};
+
+export function adapterFor(save) {
+  const version = save.heroesVersion, revision = save.compatibilityRevision;
+  if (!((version === 38 && revision === 7) || (version === 39 && [3, 4].includes(revision)))) {
+    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
+  }
+  if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
+    throw new Error('This is not an All Sections save: entities.parties is missing or empty.');
+  }
+  for (const [id, party] of Object.entries(save['entities.parties'])) {
+    if (party?.id !== id || !object(party?.components?.Party) || !object(party.components.Party.triggers)) {
+      throw new Error('A party record is malformed. Export All Sections again.');
+    }
+  }
+  // v39: untested until a real v39 save sample is checked. Wiki schemas describe world components,
+  // not a captured State Editor save. Keep this explicit even though synthetic schema tests pass.
+  return { version, revision, untested: version === 39,
+    warning: version === 39 ? 'v39 adapter: untested until a real v39 save sample is checked.' : null };
+}
+
+export function readData(record, type, version = 38) {
+  if (!record?.components) return clone(record);
+  const c = record.components, data = clone(c[type] || {});
+  if (version !== 39 || !splitTypes.has(type)) return data;
+  for (const [field, [component, key]] of Object.entries(companions)) {
+    if (field === 'description' && type !== 'Area' || field === 'basicInfo' && type === 'Area') continue;
+    const value = key ? c[component]?.[key] : c[component];
+    if (value !== undefined) data[field] = clone(value);
+  }
+  if (type === 'Region') {
+    if (data.parentRealm !== undefined) { data.realm = data.parentRealm; delete data.parentRealm; }
+    if (data.gridPosition) { Object.assign(data, data.gridPosition); delete data.gridPosition; }
+  }
+  if (type === 'Location') {
+    if (data.parentRegion !== undefined) { data.region = data.parentRegion; delete data.parentRegion; }
+    if (c.Transform?.position) for (const field of ['x', 'y']) data[field] = c.Transform.position[field];
+  }
+  return data;
+}
+
+export function writeData(record, type, data, adapter) {
+  if (adapter.version !== 39 || !splitTypes.has(type)) {
+    record.components[type] = clone(data); return;
+  }
+  const c = record.components, previous = readData(record, type, 39), role = clone(data);
+  if (type !== 'Faction') { c.Place ??= {}; c.Transform ??= {}; }
+  for (const [field, [component, key]] of Object.entries(companions)) {
+    if (field === 'description' && type !== 'Area' || field === 'basicInfo' && type === 'Area') continue;
+    if (data[field] !== undefined) {
+      if (key) { c[component] ??= {}; c[component][key] = clone(data[field]); }
+      else c[component] = clone(data[field]);
+    } else if (previous[field] !== undefined) {
+      if (key) delete c[component]?.[key]; else delete c[component];
+    }
+    delete role[field];
+  }
+  if (type === 'Region') {
+    if (data.realm !== undefined) role.parentRealm = data.realm;
+    if (adapter.revision === 4 && (data.x !== undefined || data.y !== undefined)) {
+      role.gridPosition = { x: data.x ?? 0, y: data.y ?? 0 };
+    }
+    delete role.realm; delete role.x; delete role.y;
+  }
+  if (type === 'Location') {
+    if (data.region !== undefined) role.parentRegion = data.region;
+    if (data.x !== undefined || data.y !== undefined) {
+      c.Transform.position ??= {};
+      for (const key of ['x', 'y']) if (data[key] !== undefined) c.Transform.position[key] = data[key];
+    }
+    delete role.region; delete role.x; delete role.y; delete role.areas;
+  }
+  c[type] = role;
+}
+
+export function collection(save, section) { return save[`entities.${section}`] || {}; }
+export function parties(save) { return Object.values(save['entities.parties']).map(r => r.components.Party); }
+export function identity(key, value, type, version = 38) {
+  const data = readData(value, type, version);
+  if (type === 'NarrativeEvent') return data.originId || key;
+  return data.name || key;
+}
+export function indexCollection(save, section, version) {
+  const type = TYPES[section], index = new Map();
+  for (const [id, record] of Object.entries(collection(save, section))) {
+    const name = identity(id, record, type, version);
+    if (index.has(name)) throw new Error(`Ambiguous ${section} entry: ${name}. This save needs manual review.`);
+    index.set(name, { id, record });
+  }
+  return index;
+}

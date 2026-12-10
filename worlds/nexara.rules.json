@@ -1,0 +1,7 @@
+{
+  "id": "nexara",
+  "neverAddTriggers": [],
+  "loaderTriggers": [],
+  "readOnlyStorage": [],
+  "notes": "Calendar, crafting, arena and relationship keys are play state. No read-only loader table family is confirmed; keep every key."
+}

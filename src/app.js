@@ -1,0 +1,133 @@
+const $ = id => document.getElementById(id);
+let catalog, worker, file, busy = false, blob, report, downloadUrl;
+function clearOutput() {
+  blob = report = undefined;
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+  downloadUrl = undefined;
+  $('report-panel').hidden = true; $('reviewed').checked = false;
+  $('export-status').textContent = ''; updateButtons();
+}
+function updateButtons() {
+  $('analyze').disabled = busy || !catalog || !$('backup').checked || !(file || $('input').value.trim());
+  $('update').disabled = busy || !$('backup').checked || !$('base').value || !$('target').value;
+  const ready = !busy && !!blob && $('backup').checked && $('reviewed').checked;
+  $('copy').disabled = $('download').disabled = !ready;
+  $('world').disabled = busy || !catalog;
+  $('base').disabled = $('target').disabled = busy;
+  $('input').disabled = $('file').disabled = busy;
+}
+function setBusy(value) { busy = value; $('activity').hidden = !value; updateButtons(); }
+function showError(message) { $('error').hidden = false; $('error').textContent = message; setBusy(false); }
+function resetWorker() {
+  worker?.terminate(); worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = receive;
+  worker.onerror = () => showError('The worker stopped. Read your original save again. For a large save, choose a JSON file.');
+}
+function world() { return catalog.worlds.find(w => w.id === $('world').value); }
+function option(select, text, value) { const node = document.createElement('option'); node.textContent = text; node.value = value; select.append(node); }
+function releaseOptions() {
+  for (const id of ['base', 'target']) {
+    $(id).replaceChildren();
+    if (id === 'base') option($(id), 'Choose the release your save started on…', '');
+    for (const r of [...world().releases].reverse()) option($(id), `${r.label} · ${r.date}`, r.label);
+  }
+}
+function receive({ data }) {
+  if (data.type === 'progress') {
+    $('progress-text').textContent = data.message;
+    if (Number.isFinite(data.fraction)) $('progress').value = data.fraction; else $('progress').removeAttribute('value');
+  } else if (data.type === 'error') { clearOutput(); showError(data.message); }
+  else if (data.type === 'detected') {
+    const { detection, adapter } = data;
+    releaseOptions();
+    if (detection.confident) $('base').value = detection.best.label;
+    $('detected').textContent = `Detected release: ${detection.best.label} — ${(detection.best.rate * 100).toFixed(1)}% match (${detection.best.matched} of ${detection.best.compared} available trigger definitions). Save format: v${adapter.version}, revision ${adapter.revision}.`;
+    $('adapter-warning').hidden = !adapter.warning; $('adapter-warning').textContent = adapter.warning || '';
+    $('confidence').hidden = detection.confident; $('confidence').textContent = detection.reason;
+    $('matches').replaceChildren();
+    for (const result of detection.results) {
+      const li = document.createElement('li'); li.textContent = `${result.label}: ${(result.rate * 100).toFixed(1)}% (${result.matched}/${result.compared})`; $('matches').append(li);
+    }
+    $('release-panel').hidden = false; setBusy(false); $('release-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (data.type === 'report') {
+    report = data.report;
+    report.sourceRelease = $('base').value; report.targetRelease = $('target').value;
+    report.world = world().name;
+    $('counts').replaceChildren();
+    for (const [section, counts] of Object.entries(report.sections)) {
+      const tr = document.createElement('tr');
+      for (const value of [section, counts.added, counts.updated, counts.removed, counts.kept]) {
+        const td = document.createElement('td'); td.textContent = value; tr.append(td);
+      }
+      $('counts').append(tr);
+    }
+    $('report-summary').textContent = `${report.world}: ${report.sourceRelease} → ${report.targetRelease}. ${report.changes.length} reported entry actions; ${report.conflicts.length} conflicts; ${report.needsNewGame.length} changes need a new game. ${data.bytes ? (data.bytes / 1048576).toFixed(1) + ' MB of updated JSON is ready for review.' : 'Output is blocked.'}`;
+    $('report-details').replaceChildren();
+    for (const [label, entries] of [['Output blocked', report.blocked], ['Conflicts', report.conflicts],
+      ['Needs a new game', report.needsNewGame], ['Warnings', report.warnings], ['All entry changes', report.changes]]) {
+      if (!entries.length) continue;
+      const details = document.createElement('details'), summary = document.createElement('summary'), list = document.createElement('ul');
+      summary.textContent = `${label} (${entries.length})`;
+      if (label === 'Output blocked' || label === 'Warnings') details.open = true;
+      // Large reports use a bounded on-screen list; the downloaded report contains EVERY entry.
+      for (const entry of entries.slice(0, 250)) {
+        const li = document.createElement('li');
+        li.textContent = typeof entry === 'string' ? entry : `${entry.section} · ${entry.name}${entry.field ? ' · ' + entry.field : ''}: ${entry.message}`;
+        list.append(li);
+      }
+      if (entries.length > 250) { const li = document.createElement('li'); li.textContent = 'Download the change report to read the remaining entries.'; list.append(li); }
+      details.append(summary, list); $('report-details').append(details);
+    }
+    $('preview').textContent = data.preview || '';
+    $('report-panel').hidden = false; setBusy(false);
+    if (data.bytes) worker.postMessage({ type: 'export' });
+    $('report-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (data.type === 'export') {
+    blob = new Blob([data.buffer], { type: 'application/json' }); updateButtons();
+  }
+}
+
+function chooseFile(value) {
+  if (!value) return;
+  if (!value.name.toLowerCase().endsWith('.json')) { showError('Choose a .json file exported from All Sections.'); return; }
+  file = value; $('filename').textContent = `${value.name} · ${(value.size / 1048576).toFixed(1)} MB`;
+  $('input').value = ''; clearOutput(); $('release-panel').hidden = true; updateButtons();
+}
+for (const id of ['backup', 'reviewed']) $(id).addEventListener('change', updateButtons);
+$('input').addEventListener('input', () => { file = undefined; $('file').value = ''; $('filename').textContent = ''; clearOutput(); $('release-panel').hidden = true; });
+$('file').addEventListener('change', () => chooseFile($('file').files[0]));
+$('world').addEventListener('change', () => { clearOutput(); $('release-panel').hidden = true; resetWorker(); });
+for (const id of ['base', 'target']) $(id).addEventListener('change', clearOutput);
+$('drop').addEventListener('dragover', event => { event.preventDefault(); if (!busy) $('drop').classList.add('over'); });
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+$('drop').addEventListener('drop', event => { event.preventDefault(); $('drop').classList.remove('over'); if (!busy) chooseFile(event.dataTransfer.files[0]); });
+$('analyze').addEventListener('click', () => {
+  clearOutput(); $('error').hidden = true; $('release-panel').hidden = true;
+  resetWorker(); setBusy(true); $('progress-text').textContent = 'Reading your save…'; $('progress').removeAttribute('value');
+  worker.postMessage({ type: 'load', file, text: file ? undefined : $('input').value, worldId: $('world').value });
+});
+$('update').addEventListener('click', () => {
+  clearOutput(); $('error').hidden = true; setBusy(true);
+  worker.postMessage({ type: 'update', base: $('base').value, target: $('target').value });
+});
+$('cancel').addEventListener('click', () => { resetWorker(); clearOutput(); $('release-panel').hidden = true; setBusy(false); $('error').hidden = false; $('error').textContent = 'Canceled. Read your original save again to continue.'; });
+function download(value, name) {
+  const url = URL.createObjectURL(value), anchor = document.createElement('a');
+  anchor.href = url; anchor.download = name; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+$('download').addEventListener('click', () => { if (blob) { download(blob, `voyage-${world().id}-${$('target').value}-updated.json`); $('export-status').textContent = 'Updated JSON downloaded. Keep your original backup.'; } });
+$('download-report').addEventListener('click', () => { if (report) download(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }), 'voyage-update-report.json'); });
+$('copy').addEventListener('click', async () => {
+  try {
+    if (navigator.clipboard?.write && globalThis.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([blob], { type: 'text/plain' }) })]);
+    else await navigator.clipboard.writeText(await blob.text());
+    $('export-status').textContent = 'Updated JSON copied. Paste it into All Sections in the State Editor.';
+  } catch { $('export-status').textContent = 'Your browser could not copy this large save. Download the JSON file and open it in a text editor on a computer to select all and copy.'; }
+});
+try {
+  const response = await fetch('catalog.json', { credentials: 'omit' });
+  if (!response.ok) throw new Error('catalog');
+  catalog = await response.json(); $('world').replaceChildren();
+  for (const entry of catalog.worlds) option($('world'), entry.name, entry.id);
+  updateButtons();
+} catch { showError('Could not load the world catalog. Open this page through a local web server or GitHub Pages, then reload.'); }
