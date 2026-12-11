@@ -11,6 +11,7 @@ const matrix = [
   ['mha', ['11.18', '11.28'], '12.08'],
   ['marvel-dc', ['11.28', '12.03'], '12.08'],
   ['nexara', ['10.23', '12.03'], '12.06'],
+  ['isekai', ['10.23'], '12.11'],
 ];
 const find = (save, section, name) => Object.values(save[`entities.${section}`] || {}).find(r => readData(r, TYPES[section]).name === name);
 
