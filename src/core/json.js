@@ -71,6 +71,13 @@ export function normalizeSave(raw) {
     shape.wrap.push(key); save = save[key];
   }
   if (!object(save)) return { save, shape };
+  // Some downloads store each section as a JSON string ("entities.parties": "{...}"); read those as objects.
+  shape.stringKeys = [];
+  for (const [k, v] of Object.entries(save)) {
+    if (typeof v === 'string' && /^\s*[{[]/.test(v) && (k.startsWith('entities') || k === 'entities')) {
+      try { const parsed = JSON.parse(v); if (object(parsed)) { save[k] = parsed; shape.stringKeys.push(k); } } catch { /* keep the string */ }
+    }
+  }
   if (object(save.entities) && !Object.keys(save).some(k => k.startsWith('entities.'))) {
     const flat = {};
     for (const [k, v] of Object.entries(save)) {
@@ -99,6 +106,10 @@ export function restoreShape(save, shape) {
       else nested[k] = v;
     }
     out = nested;
+  }
+  if (shape.stringKeys?.length) {
+    out = { ...out };
+    for (const k of shape.stringKeys) if (k in out && typeof out[k] !== 'string') out[k] = JSON.stringify(out[k]);
   }
   for (const key of [...shape.wrap].reverse()) out = { [key]: out };
   return out;

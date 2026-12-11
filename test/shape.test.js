@@ -27,3 +27,9 @@ test('missing parties error names the entity keys found', () => {
   const s = parseSave(JSON.stringify({ heroesVersion: 38, compatibilityRevision: 7, 'entities.npcs': {} }));
   assert.throws(() => adapterFor(s), /Entity keys found: entities\.npcs/);
 });
+test('sections stored as JSON strings are read as objects and written back as strings', () => {
+  const stringy = { heroesVersion: 38, compatibilityRevision: 7, 'entities.parties': JSON.stringify(party), story: 1 };
+  const s = parseSave(JSON.stringify(stringy));
+  adapterFor(s);
+  assert.deepEqual(restoreShape(s, saveShape.get(s)), stringy);
+});
