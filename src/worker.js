@@ -1,11 +1,11 @@
 import { adapterFor } from './core/adapters.js';
-import { parseSave, serialize } from './core/json.js';
+import { parseSave, serialize, saveShape, restoreShape } from './core/json.js';
 import { detectRelease, planUpdate, manifestIndex } from './core/releases.js';
 import { mergeSave } from './core/merge.js';
 import { fetchPinned, mapLimit } from './network.js';
 import { changedSections } from './core/sections.js';
 
-let save, adapter, world, manifests, rules, catalog, output;
+let save, shape, adapter, world, manifests, rules, catalog, output;
 const sectionOutputs = new Map();
 const post = (type, data) => self.postMessage({ type, ...data });
 const progress = (message, fraction) => post('progress', { message, fraction });
@@ -16,6 +16,7 @@ self.onmessage = async ({ data }) => {
       sectionOutputs.clear();
       progress('Reading your save on this computer…', 0);
       save = parseSave(data.file ? await data.file.text() : data.text);
+      shape = saveShape.get(save);
       adapter = adapterFor(save);
       catalog ??= await (await fetch('../catalog.json', { credentials: 'omit' })).json();
       world = catalog.worlds.find(w => w.id === data.worldId);
@@ -50,7 +51,7 @@ self.onmessage = async ({ data }) => {
       const result = mergeSave({ save, base, target, files, rules, progress });
       if (result.save) {
         progress('Checking and formatting updated JSON…', 0.98);
-        const text = serialize(result.save);
+        const text = serialize(restoreShape(result.save, shape));
         // Serialization lives here, including validation of the final document.
         JSON.parse(text);
         output = new TextEncoder().encode(text);

@@ -37,7 +37,9 @@ export function adapterFor(save) {
     throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
-    throw new Error('This is not an All Sections save: entities.parties is missing or empty.');
+    const keys = Object.keys(save).filter(k => k.startsWith('entities') || /part/i.test(k)).slice(0, 12);
+    throw new Error('This is not an All Sections save: entities.parties is missing or empty.' +
+      (keys.length ? ` Entity keys found: ${keys.join(', ')}.` : ` Top-level keys found: ${Object.keys(save).slice(0, 12).join(', ')}.`));
   }
   for (const [id, party] of Object.entries(save['entities.parties'])) {
     if (party?.id !== id || !object(party?.components?.Party) || !object(party.components.Party.triggers)) {

@@ -57,9 +57,58 @@ export function sourceValue(text, entryKey) {
   if (!result) throw new Error('Release entry is missing its expected key.');
   return result.text;
 }
+// The State Editor's All Sections JSON keeps entity collections as flat keys ("entities.parties"). 2026-12-11: a player's
+// v38 "all sections" download failed with "entities.parties is missing" although the file held parties, so other layouts
+// are accepted too: a wrapper object around the save, nested `entities: { parties, ... }`, and the component-named
+// collection key "entities.Party". The save is read in the flat layout; restoreShape() writes the player's layout back.
+export const saveShape = new WeakMap();
+const WRAPPERS = ['data', 'save', 'state', 'gameState', 'game', 'saveData'];
+export function normalizeSave(raw) {
+  let save = raw; const shape = { wrap: [], nested: false, partyKey: 'entities.parties' };
+  for (let i = 0; i < 3 && object(save) && save.heroesVersion === undefined; i++) {
+    const key = WRAPPERS.find(k => object(save[k]) && (save[k].heroesVersion !== undefined || WRAPPERS.some(w => object(save[k][w]))));
+    if (!key) break;
+    shape.wrap.push(key); save = save[key];
+  }
+  if (!object(save)) return { save, shape };
+  if (object(save.entities) && !Object.keys(save).some(k => k.startsWith('entities.'))) {
+    const flat = {};
+    for (const [k, v] of Object.entries(save)) {
+      if (k === 'entities') for (const [c, value] of Object.entries(v)) flat['entities.' + c] = value;
+      else flat[k] = v;
+    }
+    save = flat; shape.nested = true;
+  }
+  if (!object(save['entities.parties']) && object(save['entities.Party'])) {
+    const renamed = {};
+    for (const [k, v] of Object.entries(save)) renamed[k === 'entities.Party' ? 'entities.parties' : k] = v;
+    save = renamed; shape.partyKey = 'entities.Party';
+  }
+  return { save, shape };
+}
+export function restoreShape(save, shape) {
+  if (!shape) return save;
+  let out = save;
+  if (shape.partyKey !== 'entities.parties') {
+    out = {}; for (const [k, v] of Object.entries(save)) out[k === 'entities.parties' ? shape.partyKey : k] = v;
+  }
+  if (shape.nested) {
+    const nested = {}, entities = {};
+    for (const [k, v] of Object.entries(out)) {
+      if (k.startsWith('entities.')) { if (!('entities' in nested)) nested.entities = entities; entities[k.slice(9)] = v; }
+      else nested[k] = v;
+    }
+    out = nested;
+  }
+  for (const key of [...shape.wrap].reverse()) out = { [key]: out };
+  return out;
+}
 export function parseSave(text) {
-  const save = JSON.parse(text.replace(/^\uFEFF/, ''));
+  const raw = JSON.parse(text.replace(/^\uFEFF/, ''));
+  if (!object(raw)) throw new Error('Paste the All Sections JSON object from the State Editor.');
+  const { save, shape } = normalizeSave(raw);
   if (!object(save)) throw new Error('Paste the All Sections JSON object from the State Editor.');
+  saveShape.set(save, shape);
   return save;
 }
 export const serialize = save => JSON.stringify(save, null, 2);

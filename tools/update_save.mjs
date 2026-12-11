@@ -14,7 +14,7 @@ import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adapterFor } from '../src/core/adapters.js';
-import { parseSave, serialize } from '../src/core/json.js';
+import { parseSave, serialize, saveShape, restoreShape } from '../src/core/json.js';
 import { detectRelease, planUpdate, manifestIndex } from '../src/core/releases.js';
 import { mergeSave } from '../src/core/merge.js';
 import { changedSections } from '../src/core/sections.js';
@@ -93,7 +93,7 @@ async function update(opts) {
     console.log(`BLOCKED: no output was written. ${report.blocked.join(' ')}`);
     process.exit(3);
   }
-  const text = serialize(result.save); JSON.parse(text);
+  const text = serialize(restoreShape(result.save, saveShape.get(save))); JSON.parse(text);
   await writeFile(join(out, 'updated_save.json'), text);
   const sections = changedSections(save, result.save);
   await mkdir(join(out, 'sections'));
