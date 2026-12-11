@@ -19,6 +19,12 @@ WORLDS = (
 )
 
 
+# Releases a public repo holds before the world itself is published. The updater offers a release only once the world
+# is live, so list a label here until Dsar publishes it, then remove it and rebuild. (MHA 12.11 = main draft 963,
+# pushed to its public repo 2026-12-11 before the publish.)
+NOT_YET_PUBLISHED = {'mha': {'12.11'}}
+
+
 def git(repo, *args):
     return subprocess.check_output(['git', '-c', f'safe.directory={repo.as_posix()}', '-C', str(repo), *args]).decode('utf-8')
 
@@ -75,6 +81,8 @@ def catalog(repos_root):
         labels = sorted((f.name[:-12] for f in (repo / 'releases').glob('*.hashes.json')),
                         key=lambda s: tuple(map(int, s.split('.'))))
         for label in labels:
+            if label in NOT_YET_PUBLISHED.get(wid, ()):
+                continue
             commit, manifest = candidates[label]
             path = f'releases/{label}.hashes.json'
             hashes = read_at(repo, commit, path)
