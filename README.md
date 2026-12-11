@@ -1,6 +1,6 @@
 # Voyage Save Updater · by Dsar
 
-A static, browser-only updater for MHA: Your Story, Marvel-DC Combined, and Astravael: Nexara. It merges published world changes into a player's All Sections save while retaining play state. No server, dependencies, framework, or build step.
+A static, browser-only updater for MHA: Your Story, Marvel-DC Combined, Astravael: Nexara, and Turns Out I Was Reborn into a Fantasy World. It merges published world changes into a player's All Sections save while retaining play state. No server, dependencies, framework, or build step.
 
 ## Run
 

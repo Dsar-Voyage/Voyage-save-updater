@@ -11,7 +11,7 @@ import argparse
 from build_catalog import ROOT, WORLDS, catalog, read_at, sections_of
 
 GAPS = {'mha': ['11.18', '11.28', '12.08'], 'marvel-dc': ['11.28', '12.03', '12.08'],
-        'nexara': ['10.23', '12.03', '12.06']}
+        'nexara': ['10.23', '12.03', '12.06'], 'isekai': ['10.23']}
 
 
 def redact(value):

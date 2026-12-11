@@ -4,7 +4,7 @@
 // from disk and written back to disk only; the only network requests are the pinned public
 // release files, checked against the hashes in catalog.json.
 //
-//   node tools/update_save.mjs detect --world <mha|marvel-dc|nexara> --save <save.json>
+//   node tools/update_save.mjs detect --world <mha|marvel-dc|nexara|isekai> --save <save.json>
 //   node tools/update_save.mjs update --world <id> --save <save.json> --base <release> [--target <release>|latest] --out <folder>
 //
 // "update" writes into --out: sections/NN_<section>.json (one file per changed State Editor
@@ -22,7 +22,7 @@ import { fetchPinned, mapLimit } from '../src/network.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USAGE = `usage:
-  node tools/update_save.mjs detect --world <mha|marvel-dc|nexara> --save <save.json>
+  node tools/update_save.mjs detect --world <mha|marvel-dc|nexara|isekai> --save <save.json>
   node tools/update_save.mjs update --world <id> --save <save.json> --base <release> [--target <release>|latest] --out <empty folder>`;
 
 function fail(message, code = 2) { console.error(`error: ${message}`); process.exit(code); }

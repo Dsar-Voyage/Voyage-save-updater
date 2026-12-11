@@ -1,6 +1,6 @@
 # Updating a Voyage save with an AI agent
 
-These instructions are for an AI agent, such as Claude Code or Codex, that updates a player's save for one of Dsar's worlds: **MHA: Your Story**, **Marvel-DC Combined** or **Astravael: Nexara**. The player can hand this file to the agent as it is.
+These instructions are for an AI agent, such as Claude Code or Codex, that updates a player's save for one of Dsar's worlds: **MHA: Your Story**, **Marvel-DC Combined**, **Astravael: Nexara** or **Turns Out I Was Reborn into a Fantasy World**. The player can hand this file to the agent as it is.
 
 The agent runs the same updater as the web page, from the command line, on a save file on the player's computer. The player's story, character, party, inventory and custom content are kept. Only the world's published content that the game never changed is brought up to date. [walkthrough.html](walkthrough.html) explains this for people.
 
@@ -20,7 +20,7 @@ The agent runs the same updater as the web page, from the command line, on a sav
 - A copy of this repository, and Node.js 22 or newer. Nothing else to install.
 - Internet access to `raw.githubusercontent.com`. The tool downloads the public release files and checks each one against the hash in `catalog.json`.
 - From the player:
-  - the world: `mha`, `marvel-dc` or `nexara`;
+  - the world: `mha`, `marvel-dc`, `nexara` or `isekai`;
   - the path to their save file;
   - confirmation that they made a backup.
 

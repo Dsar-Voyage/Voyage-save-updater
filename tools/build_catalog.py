@@ -15,6 +15,7 @@ WORLDS = (
     ('mha', 'MHA: Your Story', 'Dsar-Voyage-MHA-Public-Update', 'MHA_Your_Story'),
     ('marvel-dc', 'Marvel-DC Combined', 'Marvel-dc-combined-update-repo', 'Marvel_DC_Combined'),
     ('nexara', 'Astravael: Nexara', 'Astravael-Nexara-update-repo', 'Astravael_Nexara'),
+    ('isekai', 'Turns Out I Was Reborn into a Fantasy World', 'Reborn-into-fantasy-world-public-update', 'Reborn_Fantasy_World'),
 )
 
 
