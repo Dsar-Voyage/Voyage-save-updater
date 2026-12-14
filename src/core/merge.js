@@ -37,7 +37,7 @@ export function mergeFields(base, ours, theirs, { runtime = new Set(), authored 
     }
     return output;
   }
-  conflict(path, authored ? 'Updated authored field; both the save and release changed it.' :
+  conflict(path, authored ? 'Used the new release text; the save held different text than its starting release (usually an earlier hand update or a mod), so check this entry if you edited it yourself.' :
     'Kept the save field; both the save and release changed it.');
   return clone(authored ? theirs : ours);
 }
@@ -319,6 +319,12 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     // A generated quest-progress trigger matched by originId/quest only shows a display name ("Quest progress")
     // in the Studio-style editor; keep it quietly.
     if (section === 'questTriggers' && t.name?.startsWith?.('__generated_quest_progress__/') && ours.name && t.name !== ours.name) {
+      t.name = ours.name;
+    }
+    // Stage records (e.g. "Izuku Midoriya (Sports Festival)") carry properName "Izuku Midoriya"; Voyage shows the
+    // properName as the record's name in a running game. That is not a player rename: keep it quietly.
+    if (section === 'npcs' && t.name && ours.name && t.name !== ours.name &&
+        (ours.name === t.properName || ours.name === ours.properName || ours.name === b?.properName)) {
       t.name = ours.name;
     }
     if (t.name && ours.name && t.name !== ours.name) {
