@@ -20,9 +20,10 @@ WORLDS = (
 
 
 # Releases a public repo holds before the world itself is published. The updater offers a release only once the world
-# is live, so list a label here until Dsar publishes it, then remove it and rebuild. (MHA 12.11 = main draft 963,
-# pushed to its public repo 2026-12-11 before the publish.)
-NOT_YET_PUBLISHED = {'mha': {'12.11'}}
+# is live, so list a label here until Dsar publishes it, then remove it and rebuild. (MHA 12.11 was held here from
+# 2026-12-11; it was never published and 12.14, published 2026-12-14, replaced it in the public repo.)
+NOT_YET_PUBLISHED = {'marvel-dc': {'12.14'}}   # 2026-12-14: committed in the local clone (fa7a9567) but not pushed to
+# GitHub yet, so its pinned raw files would 404 for players; drop this once the MDC repo is pushed and rebuild.
 
 
 def git(repo, *args):
