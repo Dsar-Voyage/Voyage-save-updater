@@ -33,3 +33,27 @@ test('sections stored as JSON strings are read as objects and written back as st
   adapterFor(s);
   assert.deepEqual(restoreShape(s, saveShape.get(s)), stringy);
 });
+test('Studio-style id table is grouped by component and written back as one table in order', () => {
+  const table = { heroesVersion: 38, compatibilityRevision: 7, partyId: 'P1', entities: {
+    'P1xxxxxx': { components: { Party: { triggers: {} } } },
+    Japan: { components: { Realm: { name: 'Japan' } } },
+    Musutafu: { components: { Region: { name: 'Musutafu' }, Order: { order: 1 } } },
+    'T1xxxxxx': { components: { Trigger: { name: 't' } } },
+    'X1xxxxxx': { components: { SomethingNew: {} } },
+  }, story: 1 };
+  const s = parseSave(JSON.stringify(table));
+  assert.equal(s['entities.parties'].P1xxxxxx.id, 'P1xxxxxx'); adapterFor(s);
+  assert.deepEqual(Object.keys(s['entities.regions']), ['Musutafu']);
+  assert.ok(s['entities.Trigger'].T1xxxxxx && s['entities.SomethingNew'].X1xxxxxx);
+  s['entities.npcs'] = { 'N1xxxxxx': { id: 'N1xxxxxx', components: { NPC: { name: 'New' } } } };
+  const back = JSON.parse(serialize(restoreShape(s, saveShape.get(s))));
+  assert.deepEqual(Object.keys(back.entities), [...Object.keys(table.entities), 'N1xxxxxx']);
+  assert.deepEqual(back.entities.Japan, table.entities.Japan);
+  assert.equal(back.entities.N1xxxxxx.id, undefined);
+  assert.deepEqual(Object.keys(back), Object.keys(table));
+});
+test('id table with ids on records keeps them', () => {
+  const table = { heroesVersion: 38, compatibilityRevision: 7, entities: { P1xxxxxx: { id: 'P1xxxxxx', components: { Party: { triggers: {} } } } } };
+  const s = parseSave(JSON.stringify(table)); adapterFor(s);
+  assert.deepEqual(JSON.parse(serialize(restoreShape(s, saveShape.get(s)))), table);
+});

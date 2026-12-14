@@ -155,7 +155,7 @@ async function copyJson(value, message) {
 }
 $('copy').addEventListener('click', () => copyJson(blob, 'Updated JSON copied. Paste it into All Sections in the State Editor.'));
 try {
-  const response = await fetch('catalog.json', { credentials: 'omit' });
+  const response = await fetch('catalog.json', { credentials: 'omit', cache: 'no-cache' });
   if (!response.ok) throw new Error('catalog');
   catalog = await response.json(); $('world').replaceChildren();
   for (const entry of catalog.worlds) for (const release of entry.releases) delete release.triggerRecipes;

@@ -56,7 +56,8 @@ self.onmessage = async ({ data }) => {
         JSON.parse(text);
         output = new TextEncoder().encode(text);
         const sections = [];
-        for (const name of changedSections(save, result.save)) {
+        // The Studio-style editor has no per-collection sections to paste into: offer the whole save only.
+        if (!shape?.byId) for (const name of changedSections(save, result.save)) {
           const bytes = new TextEncoder().encode(serialize(result.save[name] ?? null));
           sectionOutputs.set(name, bytes);
           sections.push({ name, bytes: bytes.byteLength });

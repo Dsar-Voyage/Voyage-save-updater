@@ -316,6 +316,11 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       for (const party of parties(output)) delete party[section]?.[found.id];
       add(section, 'removed', name, 'Removed unchanged content retired by the release.'); return;
     }
+    // A generated quest-progress trigger matched by originId/quest only shows a display name ("Quest progress")
+    // in the Studio-style editor; keep it quietly.
+    if (section === 'questTriggers' && t.name?.startsWith?.('__generated_quest_progress__/') && ours.name && t.name !== ours.name) {
+      t.name = ours.name;
+    }
     if (t.name && ours.name && t.name !== ours.name) {
       needsNew(section, label, 'Protected entity name was kept.'); t.name = ours.name;
     }

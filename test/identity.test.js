@@ -176,3 +176,18 @@ test('distinct NPC release keys survive duplicate played names without renaming 
   assert.equal(result.save['entities.npcs'].Variant.components.NPC.name, 'Guide');
   assert.ok(result.report.needsNewGame.some(c => c.name === 'Variant Guide'));
 });
+
+import { indexCollection as indexForQt } from '../src/core/adapters.js';
+test('generated quest triggers shown as "Quest progress" are told apart by originId or quest', () => {
+  const save = {
+    'entities.quests': { Q1xxxxxx: { id: 'Q1xxxxxx', components: { Quest: { name: 'Internship Week' } } } },
+    'entities.questTriggers': {
+      A1xxxxxx: { id: 'A1xxxxxx', components: { QuestTrigger: { name: 'Quest progress', originId: '__generated_quest_progress__/Class Representative' } } },
+      B1xxxxxx: { id: 'B1xxxxxx', components: { QuestTrigger: { name: 'Quest progress', generatedFor: { kind: 'quest', id: 'Q1xxxxxx' } } } },
+      C1xxxxxx: { id: 'C1xxxxxx', components: { QuestTrigger: { name: 'Quest progress', effects: [{ type: 'quest-progress', questId: 'Hero Work-Study' }] } } },
+    },
+  };
+  const index = indexForQt(save, 'questTriggers', 38);
+  assert.deepEqual([...index.keys()].sort(), ['__generated_quest_progress__/Class Representative',
+    '__generated_quest_progress__/Hero Work-Study', '__generated_quest_progress__/Internship Week']);
+});

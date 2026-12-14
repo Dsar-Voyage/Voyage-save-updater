@@ -115,6 +115,18 @@ export function identity(key, value, type, version = 38) {
   return data.name || key;
 }
 export const areaIdentity = (location, name) => JSON.stringify([location, name]);
+const GENERATED_QUEST_PROGRESS = '__generated_quest_progress__/';
+export function questTriggerIdentity(save, id, record, version = 38) {
+  const data = readData(record, 'QuestTrigger', version);
+  if (typeof data.originId === 'string' && data.originId) return data.originId;
+  if (typeof data.name === 'string' && data.name.startsWith(GENERATED_QUEST_PROGRESS)) return data.name;
+  const questId = data.generatedFor?.kind === 'quest' ? data.generatedFor.id
+    : data.effects?.find?.(e => e?.type === 'quest-progress')?.questId;
+  if (!questId) return null;
+  const quest = collection(save, 'quests')[questId];
+  const questName = quest ? identity(questId, quest, 'Quest', version) : questId;
+  return GENERATED_QUEST_PROGRESS + questName;
+}
 
 export function areaOwners(save, version, strict = true) {
   const owners = new Map(), areas = collection(save, 'areas');
@@ -143,6 +155,9 @@ export function indexCollection(save, section, version) {
     // Player-owned trait copies share their template's display name. Never merge them as definitions.
     if (type === 'Trait' && record.components?.Trait?.definitionId) continue;
     let name = type === 'NPC' ? id : identity(id, record, type, version);
+    // Generated quest-progress triggers: the Studio-style editor shows them all as "Quest progress"; their
+    // originId (the release key) or the quest they were generated for tells them apart.
+    if (type === 'QuestTrigger') name = questTriggerIdentity(save, id, record, version) ?? name;
     if (owners) name = areaIdentity(readData(collection(save, 'locations')[owners.get(id)], 'Location', version).name || owners.get(id), name);
     if (index.has(name)) throw new Error(`Ambiguous ${section} entry: ${name}. This save needs manual review.`);
     index.set(name, { id, record });

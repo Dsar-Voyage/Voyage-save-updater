@@ -81,3 +81,16 @@ The three public update repositories (`Dsar-Voyage-MHA-Public-Update`, `Marvel-d
 Their section names use the world's layout (`triggerDefinitions`, `parties.quests`, `parties.questTriggers`,
 `parties.narrativeEvents`, `npcs`, …). In a save the same content lives in the `entities.*` collections above (and
 the runtime `entities.Trigger` copies of triggerDefinitions). See each repo's `UPDATE_GUIDE.md`, section "Saves on Voyage v38".
+
+## Studio-style State Editor layout (2026-12-14)
+
+Voyage's reorganized State Editor (beta 12-11, then production) can export the whole save with ONE entity table keyed
+by entity id: `entities: { "<id>": { components: { Party | Realm | Region | NPC | Trigger | ... } } }` (records may
+omit `id`). A player's file showed ids such as `5TF-nRV4`, `Japan`, `Musutafu`, `U.A. Campus`. The updater groups that
+table into the collection layout by each record's main component (`Party` → parties, `PlayerCharacter` → characters,
+world types as in `TYPES`, anything else under its own component name) and writes it back as one table: original keys
+in their original order, new records appended, `id` stripped again when the original records had none. Per-section
+copy is not offered for this layout (its sections are not collections); players paste or upload the whole save.
+
+Generated quest-progress triggers display as **"Quest progress"** in that editor. They are matched by `originId`
+(the release key `__generated_quest_progress__/<quest>`), else by `generatedFor` / the quest-progress effect's quest.

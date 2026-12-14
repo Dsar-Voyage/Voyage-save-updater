@@ -78,7 +78,23 @@ export function normalizeSave(raw) {
       try { const parsed = JSON.parse(v); if (object(parsed)) { save[k] = parsed; shape.stringKeys.push(k); } } catch { /* keep the string */ }
     }
   }
-  if (object(save.entities) && !Object.keys(save).some(k => k.startsWith('entities.'))) {
+  // 2026-12-14: Voyage's Studio-style State Editor (beta 12-11, then production) exports ONE entity table keyed by
+  // entity id (`entities: { "5TF-nRV4": {components: {Party}}, "Japan": {components: {Realm}}, ... }`) instead of
+  // collections. Group it into the collection layout by each record's main component; restoreShape() writes the
+  // single table back in its original key order.
+  if (object(save.entities) && !Object.keys(save).some(k => k.startsWith('entities.')) && isIdTable(save.entities)) {
+    const flat = {}, order = Object.keys(save.entities);
+    const noIds = Object.values(save.entities).every(r => !object(r) || r.id === undefined);
+    for (const [k, v] of Object.entries(save)) {
+      if (k !== 'entities') { flat[k] = v; continue; }
+      for (const [id, record] of Object.entries(v)) {
+        const key = 'entities.' + collectionOf(record);
+        flat[key] ??= {};
+        flat[key][id] = object(record) && record.id === undefined ? { id, ...record } : record;
+      }
+    }
+    save = flat; shape.byId = { order, noIds };
+  } else if (object(save.entities) && !Object.keys(save).some(k => k.startsWith('entities.'))) {
     const flat = {};
     for (const [k, v] of Object.entries(save)) {
       if (k === 'entities') for (const [c, value] of Object.entries(v)) flat['entities.' + c] = value;
@@ -93,9 +109,52 @@ export function normalizeSave(raw) {
   }
   return { save, shape };
 }
+const COLLECTION_OF = {
+  Party: 'parties', PlayerCharacter: 'characters', Realm: 'realms', Region: 'regions', Location: 'locations',
+  Area: 'areas', Faction: 'factions', NPC: 'npcs', WorldLore: 'worldLore', ItemDefinition: 'itemTypes',
+  NPCType: 'npcTypes', Resource: 'resourceSettings', Skill: 'skills', Ability: 'abilities', StoryStart: 'storyStarts',
+  GameMode: 'gameModes', Trait: 'traits', TraitCategory: 'traitCategories', PremadeCharacter: 'premadeCharacters',
+  Quest: 'quests', QuestTrigger: 'questTriggers', TriggerDefinition: 'triggerDefinitions',
+  NarrativeEvent: 'narrativeEvents', WorldVoice: 'worldVoices', Arc: 'arcs', Objective: 'objectives',
+};
+const SHARED_COMPONENTS = new Set(['Template', 'Order']);
+// An id table holds records ({components: {...}}); the older nested layout holds collections of records.
+function isIdTable(entities) {
+  const values = Object.values(entities);
+  return values.length > 0 && values.some(v => object(v?.components)) && !values.some(v => object(v) && !('components' in v) &&
+    Object.values(v).some(r => object(r?.components)));
+}
+function collectionOf(record) {
+  const names = Object.keys(object(record?.components) ? record.components : {});
+  const known = names.find(n => COLLECTION_OF[n]);
+  if (known) return COLLECTION_OF[known];
+  return names.find(n => !SHARED_COMPONENTS.has(n)) || '__ungrouped';
+}
 export function restoreShape(save, shape) {
   if (!shape) return save;
   let out = save;
+  if (shape.byId) {
+    const all = new Map(), table = {};
+    for (const [k, v] of Object.entries(save)) if (k.startsWith('entities.') && object(v)) {
+      for (const [id, record] of Object.entries(v)) all.set(id, record);
+    }
+    const put = id => {
+      const record = all.get(id); all.delete(id);
+      if (shape.byId.noIds && object(record) && 'id' in record) { const { id: _drop, ...rest } = record; table[id] = rest; }
+      else table[id] = record;
+    };
+    for (const id of shape.byId.order) if (all.has(id)) put(id);
+    for (const id of [...all.keys()]) put(id);
+    out = {};
+    for (const [k, v] of Object.entries(save)) {
+      if (k.startsWith('entities.')) { if (!('entities' in out)) out.entities = table; }
+      else out[k] = v;
+    }
+    if (!('entities' in out)) out.entities = table;
+    if (shape.stringKeys?.includes('entities')) out.entities = JSON.stringify(out.entities);
+    for (const key of [...shape.wrap].reverse()) out = { [key]: out };
+    return out;
+  }
   if (shape.partyKey !== 'entities.parties') {
     out = {}; for (const [k, v] of Object.entries(save)) out[k === 'entities.parties' ? shape.partyKey : k] = v;
   }
