@@ -36,6 +36,8 @@ Checked on a real production save (MHA: Your Story TEST world, new singleplayer 
 4. New narrative events are added (everything but the title) with a warning. New NPCs, quests, triggers, abilities, traits, items and other records are added as in v38. New runtime triggers get `definitionId` (the new definition's id) and new trigger records get `script: ""`; new runtime quests get `definitionId`. Runtime trigger comparisons ignore the empty script.
 5. Generic fix found with the real save: a trigger whose definition the save already has, but whose runtime copy play removed, is no longer re-added.
 6. Section exports for 39/9 saves use the save's own keys (`parties`, `triggerDefinitions`, ...). The command-line tool uses the same rule.
+7. Found by the live paste-back (below): in 2.67 **trigger definitions name quests and events by their definition keys** (a quest's definitionId, which is its name; an event's release key such as `b1_monoma_provocation`), while runtime triggers use the party's runtime ids. The v38 merge had translated definition conditions to runtime ids; for 39/9 definitions it now keeps the release keys (runtime copies still get runtime ids). In the real save all 48 definition quest references use definition keys and all 48 runtime ones use runtime ids.
+8. Also found by the paste-back, and fixed for every format: trait lists (`traits` in trait categories and their subcategories) are now translated like other references, so a trait added in Studio with a generated id (for example "Black Hole Quirk" in the TEST world) keeps that id. Before, the release's trait name replaced it, and the State Editor refused the save: "IDs cannot be edited. Use the named dropdown in Form to change a reference."
 
 ### Real-update results (private save, kept outside the repository)
 
@@ -45,12 +47,23 @@ Detection: 12.15 and 12.14 tie at 87.6% (958/1094), low confidence; the TEST wor
 | --- | --- | ---: | ---: | ---: | --- |
 | 12.15 -> 12.15 (merge only) | no record changes | 0 | 0 | 1 | only the MHA loader tables in triggerWritable (refreshed to the release) |
 | 12.14 -> 12.15 | 6 definitions updated, 6 runtime triggers kept, 15 loader tables refreshed | 12 | 1 (NPC image summary) | 1 (the 2.67 note) | parties, triggerDefinitions |
-| 12.08 -> 12.15 | 7 definitions updated, 19 runtime triggers kept, 15 loader tables | 26 | 7 (4 image summaries, 1 area ownership, lore 2 and locations 1 text changes) | 1 | parties, triggerDefinitions |
-| 11.18 -> 12.15 | 5 runtime triggers and 19 definitions updated, 1 trait category updated, 1 new trait category held back, 15 loader tables | 52 | 60 (50 area ownerships kept, 4 image summaries, text changes: locations 50, lore 3, regions 2, events 2, trait categories 1; 1 held-back entry) | 1 | parties, traitCategories, triggerDefinitions |
+| 12.08 -> 12.15 | 6 definitions updated, 19 runtime triggers kept, 15 loader tables | 25 | 7 (4 image summaries, 1 area ownership, lore 2 and locations 1 text changes) | 1 | parties, triggerDefinitions |
+| 11.18 -> 12.15 | 5 runtime triggers and 15 definitions updated, 23 runtime triggers kept, 1 new trait category held back, 15 loader tables | 31 | 60 (50 area ownerships kept, 4 image summaries, text changes: locations 50, lore 3, regions 2, events 2, trait categories 1; 1 held-back entry) | 1 | parties, triggerDefinitions |
+
+(Counts after fixes 7 and 8. Before them, 12.08 had one more definition "update" and conflict, and 11.18 had 19 definitions, 1 trait category and 52 conflicts: the extra changes were the wrong quest/event id translations and the trait-id rename.)
 
 Conflicts are runtime triggers/definitions that differ from the chosen starting release (the TEST world's own image uploads and newer scripts); the save's copy is kept as usual. In every run: version 39/9, the same top-level keys in the same order, chatLog, characters, gameConfig, roomSettings, entities, sceneObjects unchanged; in the party engineState, uiState, partyState, gameSettings, systemResults, turnData, partyConfig, quests, questTriggers, narrativeEvents and arcs unchanged; runtime trigger order kept; every changed runtime trigger kept its definitionId and script field; all NPC runtime fields unchanged; 623 image URLs before and after, none new, none lost; no record gained a v38 field (name, basicInfo, realm, x/y).
 
-Not verified: pasting the output into a live game. The State Editor's acceptance of new records in this layout (for example a new NPC or trigger with only its main component) is untested.
+### Live paste-back (verified)
+
+The 11.18 -> 12.15 output was pasted back into the same singleplayer TEST game, the way a player would: Settings -> Creator Tools -> State Editor -> All Sections -> JSON view, the whole updated save in place of the editor text, then Review changes -> Save changes.
+
+- First attempt: refused before saving with "Fix invalid values before saving" / "IDs cannot be edited. Use the named dropdown in Form to change a reference." Cause: the trait-id rename (fix 8). The wrong definition quest/event references (fix 7) were found in the same check and fixed with it.
+- With both fixes: Review changes listed **35 changes across 1 section** (the 15 definition scripts, 5 runtime trigger scripts and 15 loader tables; the editor labels them as ECS paths such as "Entities > Place Light: U.A. 1 > Components > TriggerDefinition > Script"). Save changes was accepted.
+- After a full page reload the game loaded at the same turn, with the same character (stamina 194/200) and chat history. The State Editor showed heroesVersion 39 / compatibilityRevision 9, and its triggerDefinitions, party triggers and loader tables were byte-for-byte the updater's output. chatLog, characters, npcs, quests and partyState were unchanged.
+- Three more turns played normally (turns 4-6; the Quirk assessment trigger chain advanced to "test four of eight"). Creator Tools -> Logs over all turns shows only the known MHA loader timeouts ("Pack: load N ... Script execution budget exhausted" / "N skipped (timeout)"), the same kind already logged on turns 2-3 before the paste, plus one pre-paste "Record Guard ... Isolate was disposed". There were no other script errors.
+
+Still not verified live: a paste that **adds** records in this layout (a new NPC, quest, event or trigger with only its main component). The paste-back run had no additions, because the TEST world is newer than the releases. Per-section pasting in the 2.67 State Editor (sections grouped as Map, Story, Party State...) is also not verified; the whole-save All Sections paste is.
 
 ## Fix round 2 and real-save verification
 
@@ -111,7 +124,7 @@ Run from the repository root with Node 22 or newer:
 node --test
 ```
 
-2026-12-15 (39/9 support) on Node **v24.19.0**: **57 passed, 0 failed, 0 skipped**, including five 39/9 tests in `test/v39_9.test.js` (projection read/write identity, the lossless down/up and no-change merge round trip, a merge with updates/additions/held-back records on the real-save fixture, and exact rebuilds of full-component v39 records). Round-2 verification: 43 passed, 0 failed, 0 skipped, in 82.91 seconds. No installation, network, or reference clone is required to run them.
+2026-12-15 (39/9 live paste-back fixes) on Node **v24.19.0**: **58 passed, 0 failed, 0 skipped**, including six 39/9 tests (the sixth: definitions keep quest/event keys while runtime copies get runtime ids, and trait lists keep a generated trait id). Earlier the same day: 57 passed, including five 39/9 tests in `test/v39_9.test.js` (projection read/write identity, the lossless down/up and no-change merge round trip, a merge with updates/additions/held-back records on the real-save fixture, and exact rebuilds of full-component v39 records). Round-2 verification: 43 passed, 0 failed, 0 skipped, in 82.91 seconds. No installation, network, or reference clone is required to run them.
 
 Historical tests construct synthetic v38 saves from public world JSON read from Git history, then simulate 5,000 actions, moved/injured NPCs, active events, completed quests, consumed and customized triggers, storage writes, a player character, and an inventory item. All six comparisons passed:
 
@@ -134,7 +147,7 @@ Fixtures contain public initial world state only. Hosted asset URLs and their ac
 
 ## Untested
 
-**39/9 (production) is checked against a real save** (see above); pasting the output into a live game is not yet verified. **The beta 39/4 and alpha 39/3 adapters remain untested until a real save of those revisions is checked.** That warning appears in code and in the UI for them. Synthetic schema-based 39/4 and 39/3 tests pass, but they do not establish real State Editor acceptance.
+**39/9 (production) is checked against a real save, and a pasted-back update was accepted by a live game and played on** (see above). Live acceptance of added records in this layout is not yet verified. **The beta 39/4 and alpha 39/3 adapters remain untested until a real save of those revisions is checked.** That warning appears in code and in the UI for them. Synthetic schema-based 39/4 and 39/3 tests pass, but they do not establish real State Editor acceptance.
 
 A private real v38 save has now been checked as described above. The user reports that round-1 output saved, reloaded and played after two manual corrections (image links and lore runtime shape), using section-by-section pasting. Round-2 output has passed the offline audit but has not itself been pasted into live Voyage. Real browser rendering at 390 px, IndexedDB/clipboard permissions, and GitHub Pages hosting remain untested. Browser automation and Voyage access were prohibited. The CSS contains the requested narrow-screen layout and the UI explicitly calls for a computer for large saves.
 

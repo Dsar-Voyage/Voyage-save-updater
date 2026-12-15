@@ -158,15 +158,22 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     if (matches.length > 1) throw new Error(`Ambiguous area reference: ${value}. A location is required. This save needs manual review.`);
     return matches[0]?.[1] || value;
   };
-  const translate = (value, ownerName) => {
+  // 2.67 (39/9) trigger definitions name quests and events by their definition keys (the release keys), while
+  // runtime triggers use the party's runtime ids; definitionRefs keeps the release keys in definition records.
+  const DEFINITION_REFS = new Set(['questId', 'objectiveId', 'eventId']);
+  const translate = (value, ownerName, definitionRefs = false) => {
     if (!value || typeof value !== 'object') return value;
-    if (Array.isArray(value)) return value.map(child => translate(child, ownerName));
+    if (Array.isArray(value)) return value.map(child => translate(child, ownerName, definitionRefs));
     ownerName = value.location || value.currentLocation || value.parentLocation ||
       value.conditions?.find(c => c.type === 'party-location')?.value || ownerName;
     const result = {};
     for (const [key, child] of Object.entries(value)) {
-      if (key === 'script' || key === 'areas') { result[key] = clone(child); continue; }
+      if (key === 'script' || key === 'areas' || (definitionRefs && DEFINITION_REFS.has(key))) { result[key] = clone(child); continue; }
       if (key === 'factions' && Array.isArray(child)) { result[key] = child.map(v => reference('factions', v)); continue; }
+      // Trait lists (trait categories and their subcategories) hold trait IDs; a trait added in Studio has a generated ID.
+      if (key === 'traits' && Array.isArray(child) && child.every(v => typeof v === 'string')) {
+        result[key] = child.map(v => reference('traits', v)); continue;
+      }
       if (key === 'abilities' && Array.isArray(child) && child.every(v => typeof v === 'string')) {
         result[key] = child.map(v => reference('abilities', v)); continue;
       }
@@ -190,15 +197,15 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
       else if (key === 'value' && adapter.version === 39 && ['party-area', 'npc-area'].includes(value.type)) result[key] = reference('areas', child, ownerName);
       else if (key === 'value' && ['player-traits', 'npc-traits'].includes(value.type)) result[key] = Array.isArray(child) ? child.map(v => reference('traits', v)) : reference('traits', child);
       else if (key === 'variable' && ['trait', 'skill'].includes(value.type)) result[key] = reference(value.type === 'trait' ? 'traits' : 'skills', child);
-      else result[key] = translate(child, ownerName);
+      else result[key] = translate(child, ownerName, definitionRefs);
     }
     return result;
   };
-  const normalize = (raw, type, name, ownerName) => {
+  const normalize = (raw, type, name, ownerName, definition = false) => {
     if (raw === undefined) return undefined;
     const data = readData(raw, type);
     if (!data.name && type !== 'NarrativeEvent') data.name = name;
-    const translated = translate(data, type === 'Location' ? name : ownerName);
+    const translated = translate(data, type === 'Location' ? name : ownerName, definition && v39 && type === 'TriggerDefinition');
     if (type === 'NPC' && translated.type) translated.type = reference('npcTypes', translated.type);
     return translated;
   };
@@ -283,7 +290,7 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
       return;
     }
     const found = findEntry(section, (item.base || item.target)?.key, name, item.ownerName);
-    let b = normalize(rawBase, type, name, item.ownerName), t = normalize(rawTarget, type, name, item.ownerName);
+    let b = normalize(rawBase, type, name, item.ownerName, true), t = normalize(rawTarget, type, name, item.ownerName, true);
     let outsideChanged = false;
     if (projected(type)) for (const field of outsideRole(type)) {
       if (field === 'name') continue; // still used to match records; never written back

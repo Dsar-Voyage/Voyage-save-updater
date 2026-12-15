@@ -109,6 +109,38 @@ test('39/9 merge: updates triggers and role fields, adds what the format can hol
   assert.deepEqual(names, ['npcs', 'parties', 'regions', 'triggerDefinitions']);
 });
 
+test('39/9 references: definitions keep quest and event keys, runtime copies use runtime IDs, trait lists keep generated IDs', async () => {
+  // Found in a live paste-back: 2.67 trigger definitions name quests and events by their definition keys (runtime triggers
+  // use the party's runtime IDs), and a trait added in Studio has a generated ID the State Editor refuses to see renamed.
+  const doc0 = JSON.parse(TEXT);
+  doc0.traits.qFdkn6Jx = { ...clone(Object.values(doc0.traits)[0]), name: 'Fixture Course' };
+  const text = JSON.stringify(doc0, null, 2), save = parseSave(text);
+  const [questId, quest] = Object.entries(doc0.parties.party001.quests)[0];
+  const [eventId, event] = Object.entries(doc0.parties.party001.narrativeEvents)[0];
+  const asRelease = list => list.map(v => v === 'qFdkn6Jx' ? 'Fixture Course' : v);
+  const category = data => ({ name: 'Path', ...clone(data), traits: asRelease(data.traits),
+    subcategories: data.subcategories.map(sub => ({ ...sub, traits: asRelease(sub.traits) })) });
+  const result = mergeSave(await job(save, (before, after) => {
+    before.traitCategories = { Path: category(doc0.traitCategories.Path) };
+    after.traitCategories = { Path: { ...category(doc0.traitCategories.Path), maxSelections: 2 } };
+    before.quests[quest.definitionId] = after.quests[quest.definitionId] = { name: quest.name, questStatement: quest.questStatement };
+    before.narrativeEvents[event.originId] = after.narrativeEvents[event.originId] = { beats: event.beats, targetTurns: event.targetTurns };
+    after.triggerDefinitions['Fixture: references'] = { name: 'Fixture: references', recurring: true, effects: [], conditions: [
+      { type: 'quest-status', questId: quest.definitionId, operator: 'equals', value: 'accepted' },
+      { type: 'narrative-event-status', eventId: event.originId, operator: 'equals', value: 'stopped' }] };
+  }));
+  assert.ok(result.save, result.report.blocked.join('\n'));
+  const doc = restoreShape(result.save, saveShape.get(save));
+  const def = Object.values(doc.triggerDefinitions).find(d => d.name === 'Fixture: references');
+  assert.deepEqual([def.conditions[0].questId, def.conditions[1].eventId], [quest.definitionId, event.originId]);
+  const runtime = Object.values(doc.parties.party001.triggers).find(t => t.name === 'Fixture: references');
+  assert.deepEqual([runtime.conditions[0].questId, runtime.conditions[1].eventId], [questId, eventId]);
+  // The category update lands; the generated trait ID stays where the save had it.
+  assert.equal(doc.traitCategories.Path.maxSelections, 2);
+  assert.deepEqual(doc.traitCategories.Path.traits, doc0.traitCategories.Path.traits);
+  assert.deepEqual(doc.traitCategories.Path.subcategories, doc0.traitCategories.Path.subcategories);
+});
+
 test('39/9 with full components: down/up rebuild reproduces every record exactly', () => {
   const records = {
     regions: { R1: { id: 'R1', components: { Region: { parentRealm: 'W', gridPosition: { x: 1, y: 2 } }, Order: { order: 0 }, Name: { name: 'R one' },
