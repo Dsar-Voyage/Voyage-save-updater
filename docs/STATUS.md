@@ -1,4 +1,4 @@
-# Build status - 2026-12-10 (fix round 2)
+# Build status - 2026-12-15 (Voyage 2.67 / 39/9 support)
 
 The first build and both real-save fix rounds are implemented. It runs as plain static HTML/CSS/ES modules with no dependencies or build step. No reference repository was modified, no Voyage network request or browser automation was used, and nothing was committed or pushed in this round.
 
@@ -6,7 +6,7 @@ The first build and both real-save fix rounds are implemented. It runs as plain 
 
 - Backup-first player flow, reliable All Sections Download JSON guidance, JSON file/drop or paste input, world selection, latest-target default, release detection with match rates, required manual selection for low confidence, and review report. Step 3 offers Copy and Download for every actually changed State Editor section. Drafts stay across sections; Review changes -> Save changes is done once. Whole-save download remains available; whole-save copy is offered through 5 MiB, an engineering threshold rather than a confirmed browser limit.
 - Four worlds and 42 pinned releases: MHA 26 (through 12.15; 12.11 was never published), Marvel-DC 8 (12.14 held until its public repo is pushed; see NOT_YET_PUBLISHED in tools/build_catalog.py), Nexara 6 (through 12.14), Turns Out I Was Reborn into a Fantasy World 2 (10.23, 12.11). `python tools/build_catalog.py` regenerates the catalog from the read-only local clones and verifies their original trigger hashes.
-- 2026-12-15: production switched saves to v39 revision 9 (2.67 record format). Those saves are refused with a plain message until support lands; no save is changed.
+- 2026-12-15: Voyage 2.67 saves (heroesVersion 39, compatibilityRevision 9; production since 2026-12-15) are supported. See "Voyage 2.67 (39/9) saves" below for what this format can and cannot carry.
 - Studio-style id-table saves (one `entities` table keyed by id, 2026-12-14) and "Quest progress" display names on generated quest triggers.
 - v38/revision 7 layout, legacy-to-ECS release transitions, generated save IDs, events matched by originId, quests matched by name, typed location/reference translation, and existing key order.
 - Three-way entry/field merges, explicit runtime-field retention, player character/inventory/chat/party-state retention, protected-name/deletion/area-ownership safeguards, and conflict reporting.
@@ -14,6 +14,43 @@ The first build and both real-save fix rounds are implemented. It runs as plain 
 - MHA JSON loader-table refresh and complete lazy-event chunk reconstruction. Unconfirmed/player storage keys remain unchanged. Scripts are never executed.
 - Worker parsing/fingerprinting/merging/serialization with progress and cancellation; transferred UTF-8 exports; bounded report/JSON previews; full downloadable reports.
 - Pinned public-file requests only, credential omission, redirect refusal, hash verification (including Python number spelling), IndexedDB public-file caching, and CSP. Saves are never uploaded or persisted.
+
+## Voyage 2.67 (39/9) saves
+
+### What a real 39/9 save looks like
+
+Checked on a real production save (MHA: Your Story TEST world, new singleplayer game, three turns), read from Settings -> Creator Tools -> State Editor -> All Sections (JSON view; 17.9 MB). It is a new layout, not the v38 one with v39 components:
+
+- Every collection is a plain top-level key: `parties`, `characters`, `realms`, `regions`, `locations`, `sceneObjects`, `areas`, `factions`, `npcs`, `worldLore`, ... `triggerDefinitions`, `worldVoices`. `entities` is present and empty. There are no `entities.*` keys.
+- Each record is keyed by its id and holds **only the data of its main component**: no `id`, no `components` envelope, no Template/Order, and none of the v39 shared components (Name, Description, Discovery, Secrets, SceneImages, DetailGeneration, Place, Transform, CircleCollider2D, PlacePaths, FactionPresence, NPCLevelRange). Every record equals the main component of the same id in a v39 world read. So a region is `{gridPosition, parentRealm}`, a location `{entryAreaId, parentRegion}`, an area `{parentLocation}`, a lore entry `{type: "worldLore"}`, a skill `{attribute, type}`, an event has no title.
+- Party records hold their runtime records inline: `triggers`, `quests`, `questTriggers`, `narrativeEvents` and `arcs` map id -> record data (in v38 they were `true` refs plus separate collections).
+- `premadeCharacters` is an array of `{id, ...data}`. `characters` holds the player character data (inventory, unlocked abilities inline).
+- Every trigger and trigger definition has a `script` field (`""` when there is none; v38 releases omit it). Every runtime trigger has `definitionId`; every runtime quest has `definitionId` (equal to its originId). `engineState.triggerCount` is keyed by runtime trigger id.
+- Unexpected: 156 trigger definitions have no runtime copy in the party (play removed them, for example the other class's and other Paths' triggers).
+
+### How the updater handles it
+
+1. `parseSave` reads this layout into the internal flat records layout (`entities.<collection>` with `{id, components: {Main: data}}`, party runtime records as refs); `restoreShape` writes it back. Reading and writing back the real save gives byte-identical text.
+2. `mergeSave` converts the 39/9 records to the v38/7 shape (`src/core/v39.js`, ported from the tested world converters: MHA `v39io.py` down()/up() and Frieren `to_v39.py` convert_entities(full=True)), runs the unchanged v38 merge, and converts back. A record the merge did not change comes back exactly as the save had it; a changed one is rebuilt on top of the save's own copy (its key order kept). Saves that do carry the v39 components are handled by the same code (tested on synthetic records and, outside the repository, on a real 39/9 world read: identity and rebuild both exact, apart from adding the required empty WorldLore role to lore records that lacked it).
+3. Because the State Editor save has no place for them, release changes to the **names, descriptions, secrets, discovery state and images** of realms, regions, locations, areas, factions, lore, skills, resources, trait categories and voices (and event titles) are not written. They are reported once per section under "Needs a new game". New records of those kinds are not added (they would have no name or text) and are reported too. Their main-component fields (for example region gridPosition, location parentRegion, trait-category trait lists, resource values, voice settings) do update.
+4. New narrative events are added (everything but the title) with a warning. New NPCs, quests, triggers, abilities, traits, items and other records are added as in v38. New runtime triggers get `definitionId` (the new definition's id) and new trigger records get `script: ""`; new runtime quests get `definitionId`. Runtime trigger comparisons ignore the empty script.
+5. Generic fix found with the real save: a trigger whose definition the save already has, but whose runtime copy play removed, is no longer re-added.
+6. Section exports for 39/9 saves use the save's own keys (`parties`, `triggerDefinitions`, ...). The command-line tool uses the same rule.
+
+### Real-update results (private save, kept outside the repository)
+
+Detection: 12.15 and 12.14 tie at 87.6% (958/1094), low confidence; the TEST world is a newer draft than any catalog release, so these runs use explicit starting releases. All runs used live pinned GitHub fetches with hash checks.
+
+| Run | Added / updated / kept entry actions | Conflicts | Needs a new game | Warnings | Changed sections |
+| --- | --- | ---: | ---: | ---: | --- |
+| 12.15 -> 12.15 (merge only) | no record changes | 0 | 0 | 1 | only the MHA loader tables in triggerWritable (refreshed to the release) |
+| 12.14 -> 12.15 | 6 definitions updated, 6 runtime triggers kept, 15 loader tables refreshed | 12 | 1 (NPC image summary) | 1 (the 2.67 note) | parties, triggerDefinitions |
+| 12.08 -> 12.15 | 7 definitions updated, 19 runtime triggers kept, 15 loader tables | 26 | 7 (4 image summaries, 1 area ownership, lore 2 and locations 1 text changes) | 1 | parties, triggerDefinitions |
+| 11.18 -> 12.15 | 5 runtime triggers and 19 definitions updated, 1 trait category updated, 1 new trait category held back, 15 loader tables | 52 | 60 (50 area ownerships kept, 4 image summaries, text changes: locations 50, lore 3, regions 2, events 2, trait categories 1; 1 held-back entry) | 1 | parties, traitCategories, triggerDefinitions |
+
+Conflicts are runtime triggers/definitions that differ from the chosen starting release (the TEST world's own image uploads and newer scripts); the save's copy is kept as usual. In every run: version 39/9, the same top-level keys in the same order, chatLog, characters, gameConfig, roomSettings, entities, sceneObjects unchanged; in the party engineState, uiState, partyState, gameSettings, systemResults, turnData, partyConfig, quests, questTriggers, narrativeEvents and arcs unchanged; runtime trigger order kept; every changed runtime trigger kept its definitionId and script field; all NPC runtime fields unchanged; 623 image URLs before and after, none new, none lost; no record gained a v38 field (name, basicInfo, realm, x/y).
+
+Not verified: pasting the output into a live game. The State Editor's acceptance of new records in this layout (for example a new NPC or trigger with only its main component) is untested.
 
 ## Fix round 2 and real-save verification
 
@@ -74,7 +111,7 @@ Run from the repository root with Node 22 or newer:
 node --test
 ```
 
-Final round-2 verification on Node **v24.19.0**: **43 passed, 0 failed, 0 skipped**, in **82.91 seconds**. This includes 42 behavioral tests and Node's support-module load check. No installation, network, or reference clone is required to run them.
+2026-12-15 (39/9 support) on Node **v24.19.0**: **57 passed, 0 failed, 0 skipped**, including five 39/9 tests in `test/v39_9.test.js` (projection read/write identity, the lossless down/up and no-change merge round trip, a merge with updates/additions/held-back records on the real-save fixture, and exact rebuilds of full-component v39 records). Round-2 verification: 43 passed, 0 failed, 0 skipped, in 82.91 seconds. No installation, network, or reference clone is required to run them.
 
 Historical tests construct synthetic v38 saves from public world JSON read from Git history, then simulate 5,000 actions, moved/injured NPCs, active events, completed quests, consumed and customized triggers, storage writes, a player character, and an inventory item. All six comparisons passed:
 
@@ -97,7 +134,7 @@ Fixtures contain public initial world state only. Hosted asset URLs and their ac
 
 ## Untested
 
-**v39 adapter: untested until a real v39 save sample is checked.** This warning appears in code and in the UI. Synthetic schema-based beta 39/4 and alpha 39/3 tests pass, but they do not establish real State Editor acceptance.
+**39/9 (production) is checked against a real save** (see above); pasting the output into a live game is not yet verified. **The beta 39/4 and alpha 39/3 adapters remain untested until a real save of those revisions is checked.** That warning appears in code and in the UI for them. Synthetic schema-based 39/4 and 39/3 tests pass, but they do not establish real State Editor acceptance.
 
 A private real v38 save has now been checked as described above. The user reports that round-1 output saved, reloaded and played after two manual corrections (image links and lore runtime shape), using section-by-section pasting. Round-2 output has passed the offline audit but has not itself been pasted into live Voyage. Real browser rendering at 390 px, IndexedDB/clipboard permissions, and GitHub Pages hosting remain untested. Browser automation and Voyage access were prohibited. The CSS contains the requested narrow-screen layout and the UI explicitly calls for a computer for large saves.
 

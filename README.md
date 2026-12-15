@@ -16,7 +16,7 @@ Make a backup in **Settings → Game → Save a Copy**, then use **State Editor 
 
 Existing image links are preserved. Unapproved new image URLs are omitted; the report summarizes this as “New art arrives only in a new game” once per affected section.
 
-The page supports v38/revision 7. The v39/revision 4 beta and v39/revision 3 alpha adapters are **untested until a real v39 save sample is checked**. Unknown formats are refused. A computer is needed for large saves.
+The page supports Voyage 2.67 saves (v39/revision 9, live since December 15, 2026; checked against a real save) and v38/revision 7. In 2.67 saves the State Editor keeps the names, descriptions, secrets and images of places, factions, lore, skills, resources, trait categories and voices outside the save, so release changes to those, and new entries of those kinds, arrive only in a new game; the report lists them. The v39/revision 4 beta and v39/revision 3 alpha adapters are **untested until a real save of those revisions is checked**. Unknown formats are refused. A computer is needed for large saves.
 
 Player walkthrough: [walkthrough.html](walkthrough.html). Agents: [agent.html](agent.html), also as plain [AGENT_UPDATE.md](AGENT_UPDATE.md), uses the command-line version, which runs the same core code on a save file:
 

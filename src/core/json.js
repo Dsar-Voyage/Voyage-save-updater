@@ -74,10 +74,16 @@ export function normalizeSave(raw) {
   // Some downloads store each section as a JSON string ("entities.parties": "{...}"); read those as objects.
   shape.stringKeys = [];
   for (const [k, v] of Object.entries(save)) {
-    if (typeof v === 'string' && /^\s*[{[]/.test(v) && (k.startsWith('entities') || k === 'entities')) {
-      try { const parsed = JSON.parse(v); if (object(parsed)) { save[k] = parsed; shape.stringKeys.push(k); } } catch { /* keep the string */ }
+    if (typeof v === 'string' && /^\s*[{[]/.test(v) && (k.startsWith('entities') || k === 'entities' || PROJECTION_KEYS.has(k))) {
+      try { const parsed = JSON.parse(v); if (object(parsed) || (Array.isArray(parsed) && k === 'premadeCharacters')) { save[k] = parsed; shape.stringKeys.push(k); } } catch { /* keep the string */ }
     }
   }
+  // 2026-12-15 (Voyage 2.67, heroesVersion 39 / compatibilityRevision 9): the State Editor's All Sections JSON holds each
+  // collection as a plain top-level key ("parties", "regions", ...) with one record per id, and each record is only the
+  // data of its main component (no id, no components, no Name/Description/... companions, no Template/Order). Party
+  // records hold their runtime triggers, quests, quest triggers, events and arcs inline, keyed by id; premade
+  // characters are an array of {id, ...data}. Read it into the flat records layout; restoreShape() writes it back.
+  if (isProjection(save)) { save = fromProjection(save, shape); return { save, shape }; }
   // 2026-12-14: Voyage's Studio-style State Editor (beta 12-11, then production) exports ONE entity table keyed by
   // entity id (`entities: { "5TF-nRV4": {components: {Party}}, "Japan": {components: {Realm}}, ... }`) instead of
   // collections. Group it into the collection layout by each record's main component; restoreShape() writes the
@@ -118,6 +124,86 @@ const COLLECTION_OF = {
   NarrativeEvent: 'narrativeEvents', WorldVoice: 'worldVoices', Arc: 'arcs', Objective: 'objectives',
 };
 const SHARED_COMPONENTS = new Set(['Template', 'Order']);
+// Projection layout (2.67 State Editor): top-level collection key -> main component of its records.
+const PARTY_COLLECTIONS = new Set(['quests', 'questTriggers', 'narrativeEvents', 'arcs', 'objectives']);
+const PROJECTION = { ...Object.fromEntries(Object.entries(COLLECTION_OF).filter(([, key]) => !PARTY_COLLECTIONS.has(key)).map(([type, key]) => [key, type])),
+  sceneObjects: 'SceneObject' };
+const PROJECTION_KEYS = new Set(Object.keys(PROJECTION));
+// Party keys holding runtime records inline in the projection: party key -> [flat collection, component].
+const PARTY_RUNTIME = { triggers: ['Trigger', 'Trigger'], quests: ['quests', 'Quest'], questTriggers: ['questTriggers', 'QuestTrigger'],
+  narrativeEvents: ['narrativeEvents', 'NarrativeEvent'], arcs: ['arcs', 'Arc'], objectives: ['objectives', 'Objective'] };
+function isProjection(save) {
+  if (Object.keys(save).some(k => k.startsWith('entities.')) || !object(save.parties)) return false;
+  const parties = Object.values(save.parties);
+  return parties.length > 0 && parties.every(p => object(p) && !('components' in p) && object(p.triggers) &&
+    Object.values(p.triggers).every(t => object(t)));
+}
+function fromProjection(save, shape) {
+  const flat = {}, keys = Object.keys(save);
+  shape.projection = { order: keys, inline: {}, premadeIds: false };
+  const put = (collection, id, type, data) => {
+    flat['entities.' + collection] ??= {};
+    if (!(id in flat['entities.' + collection])) flat['entities.' + collection][id] = { id, components: { [type]: data } };
+  };
+  for (const key of keys) {
+    const value = save[key];
+    if (key === 'entities' && object(value)) { flat['entities.__other'] = value; continue; }
+    if (key === 'premadeCharacters' && Array.isArray(value)) {
+      flat['entities.premadeCharacters'] = {};
+      for (const item of value) {
+        const { id, ...data } = item;
+        flat['entities.premadeCharacters'][id] = { id, components: { PremadeCharacter: data } };
+      }
+      continue;
+    }
+    if (!PROJECTION_KEYS.has(key) || !object(value)) { flat[key] = value; continue; }
+    flat['entities.' + key] ??= {};
+    for (const [id, data] of Object.entries(value)) {
+      if (key !== 'parties') { put(key, id, PROJECTION[key], data); continue; }
+      const party = { ...data };
+      for (const [field, [collection, type]] of Object.entries(PARTY_RUNTIME)) {
+        if (!object(party[field]) || !Object.values(party[field]).every(object)) continue;
+        (shape.projection.inline[id] ??= []).push(field);
+        for (const [rid, record] of Object.entries(party[field])) put(collection, rid, type, record);
+        party[field] = Object.fromEntries(Object.keys(party[field]).map(rid => [rid, true]));
+      }
+      put('parties', id, 'Party', party);
+    }
+  }
+  return flat;
+}
+function toProjection(save, shape) {
+  const out = {}, data = (record, type) => record?.components?.[type];
+  const section = key => {
+    const type = PROJECTION[key], values = save['entities.' + key] || {};
+    if (key === 'premadeCharacters') return Object.values(values).map(r => ({ id: r.id, ...data(r, 'PremadeCharacter') }));
+    const result = {};
+    for (const [id, record] of Object.entries(values)) {
+      if (key !== 'parties') { result[id] = data(record, type); continue; }
+      const party = { ...data(record, 'Party') };
+      for (const field of shape.projection.inline[id] || []) {
+        const [collection, runtimeType] = PARTY_RUNTIME[field];
+        party[field] = Object.fromEntries(Object.keys(party[field] || {}).map(rid => [rid, data(save['entities.' + collection]?.[rid], runtimeType)]));
+      }
+      result[id] = party;
+    }
+    return result;
+  };
+  for (const key of shape.projection.order) {
+    if (key === 'entities' && 'entities.__other' in save) out.entities = save['entities.__other'];
+    else if (key === 'premadeCharacters' && 'entities.premadeCharacters' in save) out[key] = section(key);
+    else if (PROJECTION_KEYS.has(key) && ('entities.' + key) in save) out[key] = section(key);
+    else if (key in save) out[key] = save[key];
+  }
+  // Keys the update introduced (for example a new top-level world setting).
+  for (const [key, value] of Object.entries(save)) {
+    if (key.startsWith('entities.')) {
+      const name = key.slice(9);
+      if (PROJECTION_KEYS.has(name) && !(name in out)) out[name] = section(name);
+    } else if (!(key in out)) out[key] = value;
+  }
+  return out;
+}
 // An id table holds records ({components: {...}}); the older nested layout holds collections of records.
 function isIdTable(entities) {
   const values = Object.values(entities);
@@ -133,6 +219,12 @@ function collectionOf(record) {
 export function restoreShape(save, shape) {
   if (!shape) return save;
   let out = save;
+  if (shape.projection) {
+    out = toProjection(save, shape);
+    for (const k of shape.stringKeys || []) if (k in out && typeof out[k] !== 'string') out[k] = JSON.stringify(out[k]);
+    for (const key of [...shape.wrap].reverse()) out = { [key]: out };
+    return out;
+  }
   if (shape.byId) {
     const all = new Map(), table = {};
     for (const [k, v] of Object.entries(save)) if (k.startsWith('entities.') && object(v)) {

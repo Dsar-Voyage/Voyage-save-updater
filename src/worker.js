@@ -3,7 +3,7 @@ import { parseSave, serialize, saveShape, restoreShape } from './core/json.js';
 import { detectRelease, planUpdate, manifestIndex } from './core/releases.js';
 import { mergeSave } from './core/merge.js';
 import { fetchPinned, mapLimit } from './network.js';
-import { changedSections } from './core/sections.js';
+import { exportSections } from './core/sections.js';
 
 let save, shape, adapter, world, manifests, rules, catalog, output;
 const sectionOutputs = new Map();
@@ -57,8 +57,8 @@ self.onmessage = async ({ data }) => {
         output = new TextEncoder().encode(text);
         const sections = [];
         // The Studio-style editor has no per-collection sections to paste into: offer the whole save only.
-        if (!shape?.byId) for (const name of changedSections(save, result.save)) {
-          const bytes = new TextEncoder().encode(serialize(result.save[name] ?? null));
+        for (const { name, value } of exportSections(save, result.save, shape)) {
+          const bytes = new TextEncoder().encode(serialize(value ?? null));
           sectionOutputs.set(name, bytes);
           sections.push({ name, bytes: bytes.byteLength });
         }

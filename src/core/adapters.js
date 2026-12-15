@@ -1,4 +1,5 @@
 import { clone, object } from './json.js';
+import { isProjection } from './v39.js';
 
 export const TYPES = {
   realms: 'Realm', regions: 'Region', locations: 'Location', areas: 'Area', factions: 'Faction',
@@ -33,11 +34,8 @@ const companions = {
 
 export function adapterFor(save) {
   const version = save.heroesVersion, revision = save.compatibilityRevision;
-  if (!((version === 38 && revision === 7) || (version === 39 && [3, 4].includes(revision)))) {
-    if (version === 39 && revision >= 9) {
-      throw new Error(`This save uses Voyage's new save format (version ${version}, revision ${revision}), which went live on December 15, 2026. The updater doesn't support it yet; support is being added. No changes were made, and your save is untouched.`);
-    }
-    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
+  if (!((version === 38 && revision === 7) || (version === 39 && [3, 4, 9].includes(revision)))) {
+    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/9 (Voyage 2.67, live since December 15, 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
     const keys = Object.keys(save).filter(k => k.startsWith('entities') || /part/i.test(k)).slice(0, 12);
@@ -49,11 +47,20 @@ export function adapterFor(save) {
       throw new Error('A party record is malformed. Export All Sections again.');
     }
   }
-  // v39: untested until a real v39 save sample is checked. Wiki schemas describe world components,
-  // not a captured State Editor save. Keep this explicit even though synthetic schema tests pass.
+  // 39/9 (Voyage 2.67): checked on a real production State Editor save (2026-12-15). merge.js converts it to the v38/7
+  // shape, merges, and converts it back (v39.js). The State Editor shows only each record's main component, so the
+  // names, descriptions, secrets, discovery and images of the split record types are not in such a save.
+  if (version === 39 && revision === 9) {
+    const projection = isProjection(save);
+    return { version, revision, untested: false, projection, warning: projection ? V39_9_NOTE : null };
+  }
+  // v39/3 and v39/4: untested until a real save sample of those revisions is checked. Wiki schemas describe world
+  // components, not a captured State Editor save. Keep this explicit even though synthetic schema tests pass.
   return { version, revision, untested: version === 39,
     warning: version === 39 ? 'v39 adapter: untested until a real v39 save sample is checked.' : null };
 }
+
+export const V39_9_NOTE = 'Voyage 2.67 save format (v39, revision 9). In this format the State Editor keeps the names, descriptions, secrets and images of places, factions, lore, skills, resources, trait categories and voices outside the save, so release changes to those, and new entries of those kinds, arrive only in a new game. Everything else is updated as usual.';
 
 export function readData(record, type, version = 38) {
   if (!record?.components) return clone(record);

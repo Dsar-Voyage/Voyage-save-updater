@@ -4,6 +4,7 @@ import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
 import { imageUrls, preserveImageLinks } from './images.js';
 import { newRecordDefaults } from './defaults.js';
+import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave } from './v39.js';
 
 const PARTY_TYPES = { quests: 'Quest', questTriggers: 'QuestTrigger', narrativeEvents: 'NarrativeEvent', arcs: 'Arc', objectives: 'Objective' };
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
@@ -42,8 +43,30 @@ export function mergeFields(base, ours, theirs, { runtime = new Set(), authored 
   return clone(authored ? theirs : ours);
 }
 
-export function mergeSave({ save, base, target, files, rules, idFactory, progress = () => {} }) {
+// Voyage 2.67 saves (39/9): convert to the v38/7 shape, run the v38 merge, convert back. Records the merge did not
+// change come back exactly as the save had them.
+export function mergeSave(job) {
+  const adapter = adapterFor(job.save);
+  if (!(adapter.version === 39 && adapter.revision === 9)) return mergeV38(job);
+  const hints = nameHints(manifestIndex(job.base), manifestIndex(job.target));
+  const down = downSave(job.save, hints);
+  const result = mergeV38({ ...job, save: down, idFactory: job.idFactory || makeIdFactory(job.save) }, { projection: adapter.projection, v39: true });
+  if (adapter.warning) result.report.warnings.unshift(adapter.warning);
+  return { ...result, adapter, save: result.save && upSave(result.save, job.save, hints) };
+}
+
+function mergeV38({ save, base, target, files, rules, idFactory, progress = () => {} }, { projection = false, v39 = false } = {}) {
   const adapter = adapterFor(save), output = clone(save), allocate = idFactory || makeIdFactory(output);
+  // 39/9 State Editor saves only hold each record's main component (see v39.js). Release fields that live outside it
+  // cannot be written; new records of those types would have no name or text, so they are not added.
+  const projected = type => projection && SPLIT_TYPES.has(type);
+  const withheld = type => projected(type) && type !== 'NarrativeEvent';
+  const outsideCounts = new Map(), withheldCounts = new Map();
+  const bump = (map, section) => map.set(section, (map.get(section) || 0) + 1);
+  // 2.67 runtime copies name their definition (every runtime trigger and quest in the real 39/9 save does).
+  const linked = (section, type) => v39 && Object.values(collection(save, section)).length > 0 &&
+    Object.values(collection(save, section)).every(r => own(r.components?.[type] || {}, 'definitionId'));
+  const linkTriggers = linked('Trigger', 'Trigger'), linkQuests = linked('quests', 'Quest');
   const completeNew = newRecordDefaults(save), allowedImages = imageUrls(save), keptImages = new Map();
   const keepArt = (section, before, after) => preserveImageLinks(before, after, allowedImages,
     () => keptImages.set(section, (keptImages.get(section) || 0) + 1));
@@ -180,9 +203,11 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     return translated;
   };
   const plan = planUpdate(base, target, rules);
+  // Trigger definitions the save already had: a runtime copy missing from a party was removed during play.
+  const savedDefinitions = new Set(getIndex('triggerDefinitions').keys());
   // Reserve IDs before applying records, so cross-references also resolve to new runtime entities.
   const reserved = new Map();
-  for (const item of plan.entries) if (TYPES[item.section] && item.section !== 'areas' && item.target && !item.base && !findEntry(item.section, item.target.key, item.name)) {
+  for (const item of plan.entries) if (TYPES[item.section] && item.section !== 'areas' && !withheld(TYPES[item.section]) && item.target && !item.base && !findEntry(item.section, item.target.key, item.name)) {
     const id = allocate(); reserved.set(`${item.section}\0${item.target.key}`, id);
     refMaps[item.section].set(item.target.key, id);
     if (!refMaps[item.section].has(item.name)) refMaps[item.section].set(item.name, id);
@@ -217,7 +242,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     nestedAreas.push({ section: 'areas', name: area.name, ownerName: area.ownerName, identity: key,
       base: releaseOwners.base.get(key), target: area });
   }
-  for (const area of nestedAreas) if (!area.base && !getIndex('areas').has(area.identity) && !movedAreas.has(area.identity)) {
+  for (const area of nestedAreas) if (!withheld('Area') && !area.base && !getIndex('areas').has(area.identity) && !movedAreas.has(area.identity)) {
     const id = allocate(); reserved.set(`areas\0${area.identity}`, id); refMaps.areas.set(area.identity, id);
   }
   const targetAreaOwners = new Map([...releaseOwners.target].map(([key, area]) => [reference('areas', area.name, area.ownerName), reference('locations', area.ownerName)]));
@@ -234,6 +259,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     }
     writeData(record, type, data, adapter);
     completeNew(section, record, sourceKey || name);
+    if (section === 'quests' && linkQuests) record.components.Quest.definitionId ??= record.components.Quest.originId ?? sourceKey ?? name;
     output[`entities.${section}`] ??= {};
     output[`entities.${section}`][id] = record;
     getIndex(section).set(section === 'areas' ? entryKey : section === 'npcs' ? id : name, { id, record });
@@ -258,6 +284,13 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
     }
     const found = findEntry(section, (item.base || item.target)?.key, name, item.ownerName);
     let b = normalize(rawBase, type, name, item.ownerName), t = normalize(rawTarget, type, name, item.ownerName);
+    let outsideChanged = false;
+    if (projected(type)) for (const field of outsideRole(type)) {
+      if (field === 'name') continue; // still used to match records; never written back
+      if (!equal(b?.[field], t?.[field])) outsideChanged = true;
+      if (b) delete b[field];
+      if (t) delete t[field];
+    }
     const label = section === 'areas' ? `${item.ownerName} / ${name}` : name;
     if (type === 'Area' && !found && movedAreas.has(areaIdentity(item.ownerName, name))) {
       needsNew(section, `${item.ownerName} / ${name}`, 'Area cannot move between locations.'); return;
@@ -285,8 +318,10 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       add(section, 'kept', label, 'New release entry collides with an entry already in the save; kept the save entry.');
       conflictFor(section, label)('', 'Both the save and release introduced this entry independently. Kept the save entry.'); return;
     }
+    if (outsideChanged && found && t !== undefined) bump(outsideCounts, section);
     if (!found) {
       if (b !== undefined || !t) { if (t) add(section, 'kept', label, 'Absent from the save; kept absent.'); return; }
+      if (withheld(type)) { bump(withheldCounts, section); add(section, 'kept', label, 'New entry of a kind the 2.67 State Editor save cannot hold; it arrives in a new game.'); return; }
       if (type === 'Location' && t.areas) {
         const owners = areaOwners(output, adapter.version, false);
         for (const area of Object.keys(t.areas)) if (owners.has(area) && owners.get(area) !== reference('locations', item.target?.key)) {
@@ -396,11 +431,16 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
         } else {
           const next = keepArt('Trigger', ours, clone(t));
           if (own(ours, 'definitionId')) next.definitionId = ours.definitionId;
+          // Kept art can make the result equal to the save's own copy: then nothing changed.
+          if (equal(strip(next), strip(ours))) continue;
           record.components.Trigger = next;
           add('Trigger', 'updated', item.name, 'Updated a pristine runtime trigger.');
         }
       }
       if (!t || b || attached.length) continue; // Never restore a BASE trigger absent after play.
+      if (savedDefinitions.has(item.name)) {
+        add('Trigger', 'kept', item.name, 'The save already had this trigger; play removed it, so it was not added again.'); continue;
+      }
       if (rules.neverAddTriggers.some(pattern => new RegExp(pattern).test(item.name))) {
         add('Trigger', 'kept', item.name, 'World rules exclude adding this one-shot trigger.'); continue;
       }
@@ -412,6 +452,7 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
       output['entities.Trigger'] ??= {};
       // No definitionId is needed for a new runtime trigger; this is accepted by the observed editor.
       output['entities.Trigger'][id] = completeNew('Trigger', { id, components: { Trigger: keepArt('Trigger', undefined, clone(t)) } }, item.target.key);
+      if (linkTriggers) output['entities.Trigger'][id].components.Trigger.definitionId = getIndex('triggerDefinitions').get(item.name)?.id ?? item.target.key;
       const order = [...manifestIndex(target).values()].filter(d => d.section === 'triggerDefinitions').map(d => d.name);
       const rank = order.indexOf(item.name), subsequent = new Set(order.slice(rank + 1));
       const refs = {}, existing = Object.keys(party.triggers);
@@ -451,6 +492,13 @@ export function mergeSave({ save, base, target, files, rules, idFactory, progres
   for (const section of Object.keys(output)) output[section] = keepArt(section.replace(/^entities\./, ''), save[section], output[section]);
   for (const [section, count] of keptImages) report.needsNewGame.push({ section, name: 'Images', count,
     message: 'New art arrives only in a new game' });
+  for (const [section, count] of outsideCounts) report.needsNewGame.push({ section, name: 'Names, text and images', count,
+    message: `${count} release change(s) to names, descriptions, secrets, discovery or images. The 2.67 State Editor save does not hold these, so they arrive only in a new game.` });
+  for (const [section, count] of withheldCounts) report.needsNewGame.push({ section, name: 'New entries', count,
+    message: `${count} new entr${count === 1 ? 'y' : 'ies'} not added: in the 2.67 format their name and text live outside the State Editor save. They arrive only in a new game.` });
+  if (projection && report.sections.narrativeEvents?.added) {
+    report.warnings.push('New events were added without a title: the 2.67 State Editor save has no field for an event title. Each event is otherwise complete (beats, length, completion effects).');
+  }
   validateTriggers(output, report);
   areaOwners(output, adapter.version);
   progress('Merge complete', 1);

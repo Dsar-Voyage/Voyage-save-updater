@@ -17,7 +17,7 @@ import { adapterFor } from '../src/core/adapters.js';
 import { parseSave, serialize, saveShape, restoreShape } from '../src/core/json.js';
 import { detectRelease, planUpdate, manifestIndex } from '../src/core/releases.js';
 import { mergeSave } from '../src/core/merge.js';
-import { changedSections } from '../src/core/sections.js';
+import { exportSections } from '../src/core/sections.js';
 import { fetchPinned, mapLimit } from '../src/network.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -95,11 +95,11 @@ async function update(opts) {
   }
   const text = serialize(restoreShape(result.save, saveShape.get(save))); JSON.parse(text);
   await writeFile(join(out, 'updated_save.json'), text);
-  const sections = changedSections(save, result.save);
+  const sections = exportSections(save, result.save, saveShape.get(save));
   await mkdir(join(out, 'sections'));
   const rows = [];
-  for (const [i, name] of sections.entries()) {
-    const body = serialize(result.save[name] ?? null);
+  for (const [i, { name, value }] of sections.entries()) {
+    const body = serialize(value ?? null);
     const file = `${String(i + 1).padStart(2, '0')}_${name}.json`;
     await writeFile(join(out, 'sections', file), body);
     rows.push(`| ${i + 1} | ${name} | sections/${file} | ${Buffer.byteLength(body).toLocaleString('en-US')} |`);

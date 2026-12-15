@@ -1,0 +1,2931 @@
+{
+  "heroesVersion": 39,
+  "gameConfig": {},
+  "chatLog": [
+    {
+      "userId": "0",
+      "username": "Narrator",
+      "text": "Fixture chat line."
+    }
+  ],
+  "roomSettings": {
+    "difficulty": "medium",
+    "selectedGameMode": "Go Beyond"
+  },
+  "compatibilityRevision": 9,
+  "entities": {},
+  "parties": {
+    "party001": {
+      "triggers": {
+        "ellXwdk9": {
+          "name": "Resources: stamina floor",
+          "recurring": true,
+          "conditions": [
+            {
+              "type": "player-resource",
+              "resource": "stamina",
+              "operator": "lessThan",
+              "value": 0
+            }
+          ],
+          "effects": [
+            {
+              "type": "player-resource",
+              "resource": "stamina",
+              "operator": "set",
+              "value": 0
+            }
+          ],
+          "script": "",
+          "definitionId": "Resources: stamina floor"
+        },
+        "WiMeutgA": {
+          "name": "Campus: off for the war",
+          "recurring": false,
+          "conditions": [
+            {
+              "type": "read-boolean",
+              "key": "done_leave_for_troy",
+              "operator": "equals",
+              "value": true
+            },
+            {
+              "type": "read-boolean",
+              "key": "done_hospital_after_victory",
+              "operator": "equals",
+              "value": false
+            }
+          ],
+          "effects": [
+            {
+              "type": "write-boolean",
+              "key": "campusOff",
+              "operator": "set",
+              "value": true
+            }
+          ],
+          "script": "",
+          "definitionId": "Campus: off for the war"
+        },
+        "Bp345HX0": {
+          "name": "Campus: back after the war",
+          "recurring": false,
+          "conditions": [
+            {
+              "type": "read-boolean",
+              "key": "done_hospital_after_victory",
+              "operator": "equals",
+              "value": true
+            },
+            {
+              "type": "read-boolean",
+              "key": "done_embers_through_graduation",
+              "operator": "equals",
+              "value": false
+            }
+          ],
+          "effects": [
+            {
+              "type": "write-boolean",
+              "key": "campusOff",
+              "operator": "set",
+              "value": false
+            }
+          ],
+          "script": "",
+          "definitionId": "Campus: back after the war"
+        },
+        "c63ocLgl": {
+          "name": "Campus: off after graduation",
+          "recurring": false,
+          "conditions": [
+            {
+              "type": "read-boolean",
+              "key": "done_embers_through_graduation",
+              "operator": "equals",
+              "value": true
+            }
+          ],
+          "effects": [
+            {
+              "type": "write-boolean",
+              "key": "campusOff",
+              "operator": "set",
+              "value": true
+            }
+          ],
+          "script": "",
+          "definitionId": "Campus: off after graduation"
+        },
+        "QhakUBN9": {
+          "name": "Day Plan: day 3 [random]",
+          "recurring": true,
+          "conditions": [
+            {
+              "type": "read-number",
+              "key": "currentDay",
+              "operator": "equals",
+              "value": 3
+            },
+            {
+              "type": "read-number",
+              "key": "btMode",
+              "operator": "equals",
+              "value": 0
+            }
+          ],
+          "effects": [],
+          "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()",
+          "definitionId": "XnQrkexa"
+        },
+        "MR5qSYz-": {
+          "name": "Clock: native sync",
+          "recurring": true,
+          "effects": [],
+          "script": "Fixture text 1.",
+          "conditions": [
+            {
+              "type": "action-text",
+              "operator": "regex",
+              "value": ".*"
+            }
+          ],
+          "definitionId": "Clock: native sync"
+        }
+      },
+      "engineState": {
+        "ticks": 3,
+        "prevTicks": 3,
+        "seed": "12345678901",
+        "phase": "State",
+        "triggerCount": {
+          "MR5qSYz-": 3,
+          "w1MAqpAn": 1
+        },
+        "abort": false
+      },
+      "uiState": {
+        "statusUpdates": [],
+        "remainingTips": [
+          "Fixture text 2.",
+          "Fixture text 3.",
+          "Fixture text 4.",
+          "Fixture text 5.",
+          "Fixture text 6.",
+          "Fixture text 7.",
+          "Fixture text 8.",
+          "Fixture text 9.",
+          "Fixture text a.",
+          "Fixture text b.",
+          "Fixture text c.",
+          "Fixture text d.",
+          "Fixture text e.",
+          "Fixture text f.",
+          "Fixture text g.",
+          "Support gear only gives its bonus while it is equipped.",
+          "Fixture text h.",
+          "People remember what you promised them. So do your rivals.",
+          "Fixture text i.",
+          "Fixture text j."
+        ]
+      },
+      "partyState": {
+        "actionRandomnessCards": [],
+        "day": 2,
+        "timeOfDay": "morning",
+        "partyMembers": [
+          "player01"
+        ],
+        "partyShortId": "party001",
+        "musicMood": "peaceful",
+        "musicTrack": "Exuberant",
+        "soundAmbience": "EXTTownDayCalm",
+        "pendingCommands": {},
+        "restrainedPlayers": [],
+        "nearbyPaths": [
+          "Courtyard",
+          "Men's Locker Room",
+          "Women's Locker Room",
+          "Indoor Pool",
+          "Main Gymnasium"
+        ],
+        "ridingVehicle": false,
+        "sceneNPCs": [
+          "Katsuki Bakugo",
+          "Eijiro Kirishima",
+          "Shoto Todoroki",
+          "Tenya Iida",
+          "Momo Yaoyorozu",
+          "Denki Kaminari",
+          "Mina Ashido",
+          "Minoru Mineta",
+          "Shota Aizawa",
+          "Ochaco Uraraka",
+          "Tsuyu Asui",
+          "Kyoka Jiro",
+          "Fumikage Tokoyami",
+          "Hanta Sero",
+          "Mashirao Ojiro",
+          "Mezo Shoji",
+          "Rikido Sato",
+          "Koji Koda",
+          "Toru Hagakure",
+          "Yuga Aoyama",
+          "Dark Shadow"
+        ],
+        "musicTrackVariantIndex": 3,
+        "musicTrackTurnsAtCurrentVariant": 1,
+        "activeQuestId": "qvwmmb-s"
+      },
+      "triggerWritable": {
+        "ofaIzHome": {
+          "Izuku Midoriya": [
+            "U.A. Academy",
+            "Class 1-A Homeroom"
+          ],
+          "Izuku Midoriya (Sports Festival)": [
+            "U.A. Academy",
+            "Class 1-A Homeroom"
+          ]
+        },
+        "currentDay": 2,
+        "currentBandIndex": 2,
+        "sleepTick": -1,
+        "opPlaced": true,
+        "EVY1": [
+          [
+            "media_break_in",
+            5,
+            "Fixture text k.",
+            0,
+            "The Media Break-In at U.A. Academy",
+            1
+          ],
+          [
+            "usj_attack",
+            10,
+            "Fixture text l.",
+            0,
+            "The USJ Attack at Unforeseen Simulation Joint (USJ)",
+            6
+          ],
+          [
+            "sports_festival",
+            24,
+            "Fixture text m.",
+            1,
+            "The U.A. Sports Festival at U.A. Stadium",
+            1
+          ],
+          [
+            "hero_names",
+            27,
+            "Fixture text n.",
+            0,
+            "Hero Name Day at U.A. Academy",
+            3
+          ],
+          [
+            "hosu_incident",
+            33,
+            "Fixture text o.",
+            0,
+            "The Hosu Incident at Hosu Downtown",
+            5
+          ],
+          [
+            "final_exams",
+            100,
+            "Fixture text p.",
+            0,
+            "The Final Exams at U.A. Academy",
+            3
+          ],
+          [
+            "forest_camp_arrival",
+            124,
+            "Fixture text q.",
+            0,
+            "Arrival at the Forest Camp at U.A. Academy",
+            3
+          ],
+          [
+            "forest_camp_raid",
+            126,
+            "Fixture text r.",
+            0,
+            "The Forest Camp Raid at Wild Wild Pussycats Lodge",
+            3
+          ],
+          [
+            "camp_aftermath",
+            128,
+            "Fixture text s.",
+            0,
+            "After the Camp at Musutafu General Hospital",
+            3
+          ],
+          [
+            "kamino_incident",
+            130,
+            "Fixture text t.",
+            0,
+            "The Kamino Incident at Kamino Ward",
+            5
+          ],
+          [
+            "symbol_of_peace_retires",
+            131,
+            "Fixture text u.",
+            2,
+            "The Symbol of Peace Retires",
+            5
+          ],
+          [
+            "provisional_license_exam",
+            169,
+            "Fixture text v.",
+            3,
+            "The Provisional License Exam at Takoba Municipal Stadium",
+            3
+          ],
+          [
+            "deku_vs_kacchan_2",
+            170,
+            "Fixture text w.",
+            0,
+            "Night Fight at Ground Beta at Ground Beta",
+            6
+          ],
+          [
+            "league_meets_overhaul",
+            178,
+            "",
+            0,
+            "The League Meets Overhaul at Yokohama Harbor District"
+          ],
+          [
+            "eri_first_encounter",
+            186,
+            "",
+            0,
+            "The Girl in the Alley at Sir Nighteye Hero Agency"
+          ],
+          [
+            "case_conference",
+            203,
+            "",
+            0,
+            "The Case Conference at Sir Nighteye Hero Agency"
+          ],
+          [
+            "shie_hassaikai_raid",
+            205,
+            "Fixture text x.",
+            0,
+            "The Shie Hassaikai Raid at Shie Hassaikai Compound",
+            5
+          ],
+          [
+            "convoy_ambush",
+            205,
+            "Fixture text y.",
+            0,
+            "The Convoy Ambush at Shie Hassaikai Compound",
+            5
+          ],
+          [
+            "nighteye_farewell",
+            206,
+            "Fixture text z.",
+            0,
+            "Sir Nighteye's Farewell at Musutafu General Hospital",
+            5
+          ],
+          [
+            "kurogiri_captured",
+            209,
+            "Fixture text 10.",
+            0,
+            "Kurogiri Captured at Musutafu Police Headquarters",
+            5
+          ],
+          [
+            "license_remedial_course",
+            212,
+            "Fixture text 11.",
+            0,
+            "The License Remedial Course at Takoba Municipal Stadium",
+            5
+          ],
+          [
+            "school_festival",
+            224,
+            "Fixture text 12.",
+            0,
+            "The U.A. School Festival at U.A. Academy",
+            1
+          ],
+          [
+            "billboard_chart",
+            240,
+            "Fixture text 13.",
+            0,
+            "The Hero Billboard Chart at Hero Billboard Chart Hall",
+            5
+          ],
+          [
+            "high_end_attack",
+            242,
+            "Fixture text 14.",
+            0,
+            "The High-End in Fukuoka at Fukuoka Downtown",
+            5
+          ],
+          [
+            "deika_liberation",
+            245,
+            "Fixture text 15.",
+            0,
+            "The Battle of Deika at Deika City",
+            5
+          ],
+          [
+            "joint_training",
+            248,
+            "Fixture text 16.",
+            0,
+            "The Joint Training Battle at Training Ground Gamma",
+            4
+          ],
+          [
+            "licenses_cider_house",
+            253,
+            "Fixture text 17.",
+            0,
+            "The Final Assessment at Takoba Municipal Stadium",
+            6
+          ],
+          [
+            "garaki_procedure",
+            258,
+            "",
+            0,
+            "The Doctor's Procedure at Yokohama Harbor District"
+          ],
+          [
+            "ending_natsuo",
+            265,
+            "Fixture text 18.",
+            0,
+            "The Ending at Todoroki Estate",
+            5
+          ],
+          [
+            "kurogiri_is_oboro",
+            300,
+            "",
+            0,
+            "Oboro at Tartarus"
+          ],
+          [
+            "war_dawn",
+            363,
+            "Fixture text 19.",
+            0,
+            "The Dawn Raids at Gunga Mountain Villa",
+            5
+          ],
+          [
+            "war_villa",
+            363,
+            "Fixture text 1a.",
+            0,
+            "The Villa at Gunga Mountain Villa",
+            5
+          ],
+          [
+            "war_jaku",
+            363,
+            "Fixture text 1b.",
+            0,
+            "Jaku at Gunga Mountain Villa",
+            5
+          ],
+          [
+            "war_march",
+            363,
+            "Fixture text 1c.",
+            0,
+            "Gigantomachia's March at Gunga Mountain Villa",
+            5
+          ],
+          [
+            "war_dabi",
+            363,
+            "Fixture text 1d.",
+            0,
+            "Toya Todoroki at Gunga Mountain Villa",
+            5
+          ],
+          [
+            "paranormal_liberation_war",
+            363,
+            "Fixture text 1e.",
+            0,
+            "The End of the War at Gunga Mountain Villa",
+            5
+          ],
+          [
+            "war_casualty_roll",
+            364,
+            "Fixture text 1f.",
+            0,
+            "The Names After the Battle at Jaku City",
+            5
+          ],
+          [
+            "tartarus_falls",
+            364,
+            "Fixture text 1g.",
+            0,
+            "The Prison Opens at Tartarus",
+            5
+          ],
+          [
+            "todoroki_hospital_reckoning",
+            365,
+            "Fixture text 1h.",
+            0,
+            "A Family Faces Toya at Musutafu General Hospital",
+            5
+          ],
+          [
+            "hero_society_fractures",
+            367,
+            "Fixture text 1i.",
+            0,
+            "Who Still Answers? at Musutafu Station District",
+            5
+          ],
+          [
+            "last_bearer_leaves_home",
+            372,
+            "Fixture text 1j.",
+            0,
+            "The Empty Dorm Room at Musutafu General Hospital",
+            5
+          ],
+          [
+            "muscular_returns",
+            375,
+            "Fixture text 1k.",
+            0,
+            "A Familiar Monster at Musutafu Highway Outlets",
+            5
+          ],
+          [
+            "rain_patrols",
+            380,
+            "Fixture text 1l.",
+            0,
+            "The People Between Shelters at Musutafu Station District",
+            5
+          ]
+        ]
+      },
+      "gameSettings": {
+        "devLogging": false,
+        "syncedNarration": true,
+        "turnTimerSeconds": 90,
+        "pvpEnabled": true,
+        "hostNarrationSpeed": 1
+      },
+      "systemResults": {
+        "intent": {},
+        "planning": {},
+        "story": {},
+        "state": {},
+        "agent": {},
+        "memory": {},
+        "logs": {}
+      },
+      "turnData": [],
+      "partyConfig": {
+        "startingPlayer": "player01",
+        "storyStartId": "First Day at U.A."
+      },
+      "quests": {
+        "qvwmmb-s": {
+          "name": "The First-Day Quirk Assessment",
+          "questSource": "Shota Aizawa",
+          "questStatement": "Fixture text 1m.",
+          "mainObjective": "Fixture text 1n.",
+          "completionCondition": {
+            "type": "story",
+            "query": "Fixture text 1o."
+          },
+          "detailType": "detailed",
+          "questLocation": "U.A. Academy",
+          "questDesignBrief": "Fixture text 1p.",
+          "conclusive": false,
+          "status": "accepted",
+          "creationTick": -1,
+          "contentOrigin": "authored",
+          "originId": "The First-Day Quirk Assessment",
+          "definitionId": "The First-Day Quirk Assessment",
+          "acceptedTick": 2,
+          "questStepPhase": "completeObjectives",
+          "hasVisitedLocation": true,
+          "hasVisitedStartingArea": true,
+          "objectiveCompleted": false
+        },
+        "z9g4VDy9": {
+          "name": "Vlad King's Orientation Drills",
+          "questSource": "Vlad King",
+          "questStatement": "Fixture text 1q.",
+          "mainObjective": "Fixture text 1r.",
+          "completionCondition": {
+            "type": "story",
+            "query": "Fixture text 1s."
+          },
+          "detailType": "detailed",
+          "questLocation": "Gym Gamma",
+          "questDesignBrief": "Fixture text 1t.",
+          "conclusive": false,
+          "status": "hidden",
+          "creationTick": -1,
+          "contentOrigin": "authored",
+          "originId": "Vlad King's Orientation Drills",
+          "definitionId": "Vlad King's Orientation Drills"
+        }
+      },
+      "arcs": {},
+      "questTriggers": {
+        "F17zo2dt": {
+          "name": "__generated_quest_progress__/The First-Day Quirk Assessment",
+          "recurring": false,
+          "conditions": [
+            {
+              "type": "story",
+              "query": "Fixture text 1u."
+            }
+          ],
+          "effects": [
+            {
+              "type": "quest-progress",
+              "questId": "qvwmmb-s"
+            }
+          ],
+          "generatedFor": {
+            "kind": "quest",
+            "id": "qvwmmb-s"
+          },
+          "originId": "__generated_quest_progress__/The First-Day Quirk Assessment"
+        },
+        "KMU1Wz3g": {
+          "name": "__generated_quest_progress__/Vlad King's Orientation Drills",
+          "recurring": false,
+          "conditions": [
+            {
+              "type": "story",
+              "query": "Fixture text 1v."
+            }
+          ],
+          "effects": [
+            {
+              "type": "quest-progress",
+              "questId": "z9g4VDy9"
+            }
+          ],
+          "generatedFor": {
+            "kind": "quest",
+            "id": "z9g4VDy9"
+          },
+          "originId": "__generated_quest_progress__/Vlad King's Orientation Drills"
+        }
+      },
+      "narrativeEvents": {
+        "GWFzOuHg": {
+          "beats": "Fixture text 1w.",
+          "targetTurns": 15,
+          "onCompleteEffects": [
+            {
+              "type": "write-boolean",
+              "key": "done_media_break_in",
+              "operator": "set",
+              "value": true
+            }
+          ],
+          "status": "inactive",
+          "turnsActive": 0,
+          "originId": "media_break_in"
+        },
+        "EoJd3LKS": {
+          "beats": "Fixture text 1x.",
+          "targetTurns": 45,
+          "onCompleteEffects": [
+            {
+              "type": "write-boolean",
+              "key": "done_usj_attack",
+              "operator": "set",
+              "value": true
+            }
+          ],
+          "status": "inactive",
+          "turnsActive": 0,
+          "originId": "usj_attack"
+        }
+      }
+    }
+  },
+  "characters": {
+    "player01": {
+      "characterName": "Fixture Player",
+      "gender": "male",
+      "ticks": 3,
+      "trainingTurnsRemaining": 7,
+      "abilityLearningTurnsRemaining": 0,
+      "characterResources": {
+        "health": {
+          "name": "health",
+          "value": 250,
+          "max": 250
+        },
+        "stamina": {
+          "name": "stamina",
+          "value": 194,
+          "max": 200
+        },
+        "Quirk Strain": {
+          "name": "Quirk Strain",
+          "value": 0,
+          "max": 100
+        }
+      },
+      "characterXPGain": 0,
+      "skillXPGains": [],
+      "attributes": {
+        "power": 12,
+        "speed": 10,
+        "technique": 10,
+        "intelligence": 10,
+        "cooperativeness": 10,
+        "endurance": 10
+      },
+      "unlockedAbilities": [
+        {
+          "id": "bmyj7rLe",
+          "name": "Rescue Clutch",
+          "description": "Fixture text 1y.",
+          "requirements": [
+            {
+              "type": "trait",
+              "variable": "U.A. Hero Course (Class 1-A)",
+              "amount": 1
+            },
+            {
+              "type": "skill",
+              "variable": "Search and Rescue",
+              "amount": 1
+            }
+          ],
+          "bonus": 5,
+          "cooldown": 0,
+          "definitionId": "Rescue Clutch",
+          "cooldownTurnsRemaining": 0
+        }
+      ],
+      "skills": {
+        "Search and Rescue": {
+          "name": "Search and Rescue",
+          "description": "Fixture text 1z.",
+          "level": 10,
+          "attribute": "power",
+          "xp": 0,
+          "xpToNextLevel": 477
+        },
+        "Combat Tactics": {
+          "name": "Combat Tactics",
+          "description": "Fixture text 20.",
+          "level": 10,
+          "attribute": "intelligence",
+          "xp": 0,
+          "xpToNextLevel": 477
+        },
+        "First Aid": {
+          "name": "First Aid",
+          "description": "Fixture text 21.",
+          "level": 5,
+          "attribute": "technique",
+          "xp": 0,
+          "xpToNextLevel": 260
+        },
+        "Quirk Output": {
+          "name": "Quirk Output",
+          "description": "Fixture text 22.",
+          "level": 20,
+          "attribute": "power",
+          "xp": 0,
+          "xpToNextLevel": 1026
+        },
+        "Striking": {
+          "name": "Striking",
+          "description": "Fixture text 23.",
+          "level": 5,
+          "attribute": "power",
+          "xp": 0,
+          "xpToNextLevel": 260
+        }
+      },
+      "characterXP": 20,
+      "characterXPToNextLevel": 1000,
+      "characterLevel": 1,
+      "freeAbilityPoints": 0,
+      "freeAttributePoints": 0,
+      "pendingTraitPicks": 0,
+      "earnedTitles": [
+        "Fresh Face"
+      ],
+      "selectedTitle": "Fresh Face",
+      "pendingTitleChoice": false,
+      "traits": [
+        {
+          "id": "UIcC2sSh",
+          "name": "U.A. Hero Course (Class 1-A)",
+          "description": "Fixture text 24.",
+          "traitNarrativeEffects": "Fixture text 25.",
+          "attributes": [
+            {
+              "attribute": "power",
+              "modifier": 1
+            }
+          ],
+          "skills": [
+            {
+              "skill": "Search and Rescue",
+              "modifier": 10
+            },
+            {
+              "skill": "Combat Tactics",
+              "modifier": 10
+            },
+            {
+              "skill": "First Aid",
+              "modifier": 5
+            }
+          ],
+          "resources": [],
+          "abilities": [
+            "Rescue Clutch"
+          ],
+          "startingItems": [
+            {
+              "item": "U.A. school uniform",
+              "quantity": 1
+            },
+            {
+              "item": "U.A. gym uniform",
+              "quantity": 1
+            },
+            {
+              "item": "U.A. student ID",
+              "quantity": 1
+            },
+            {
+              "item": "Course textbooks",
+              "quantity": 1
+            },
+            {
+              "item": "Yen",
+              "quantity": 10000
+            },
+            {
+              "item": "School bag",
+              "quantity": 1
+            },
+            {
+              "item": "Casual clothes",
+              "quantity": 1
+            }
+          ],
+          "unlockedBy": [],
+          "excludedBy": [],
+          "requirements": [],
+          "definitionId": "U.A. Hero Course (Class 1-A)"
+        },
+        {
+          "id": "tfUZQbhD",
+          "name": "One For All Quirk",
+          "description": "Fixture text 26.",
+          "traitNarrativeEffects": "Fixture text 27.",
+          "attributes": [
+            {
+              "attribute": "power",
+              "modifier": 1
+            }
+          ],
+          "skills": [
+            {
+              "skill": "Quirk Output",
+              "modifier": 20
+            },
+            {
+              "skill": "Striking",
+              "modifier": 5
+            }
+          ],
+          "resources": [],
+          "abilities": [
+            "Detroit Smash"
+          ],
+          "startingItems": [],
+          "unlockedBy": [
+            "U.A. Hero Course (Class 1-A)"
+          ],
+          "excludedBy": [
+            "Quirkless",
+            "Transformation",
+            "Mutant"
+          ],
+          "requirements": [],
+          "definitionId": "One For All Quirk"
+        }
+      ],
+      "inventory": {
+        "BK7xmhVd": {
+          "definitionId": "Smartphone",
+          "name": "Smartphone",
+          "category": "Tool",
+          "description": "Fixture text 28.",
+          "bonuses": [
+            {
+              "type": "skill",
+              "variable": "Navigation",
+              "value": 2
+            }
+          ],
+          "imageFocusX": 50,
+          "imageFocusY": 50,
+          "imageUrl": "https://images.aidungeon.com/fixture/29.png",
+          "imageUrlSource": "initialGameState",
+          "imageZoom": 100,
+          "slot": "Carried",
+          "tier": "artisan",
+          "uuid": "BK7xmhVd",
+          "quantity": 1
+        }
+      },
+      "availableCustomAbilities": [],
+      "statusEffects": [],
+      "customBackground": "",
+      "portraitUrl": "",
+      "portraitHistory": [],
+      "portraitSources": {},
+      "userId": "user0001",
+      "voiceTag": "male young sardonic cool dry",
+      "npcRelationships": {
+        "Katsuki Bakugo": 0,
+        "Eijiro Kirishima": 5,
+        "Shoto Todoroki": 0,
+        "Tenya Iida": 5,
+        "Momo Yaoyorozu": 5,
+        "Denki Kaminari": 5,
+        "Mina Ashido": 5,
+        "Minoru Mineta": 0,
+        "Shota Aizawa": 0,
+        "Ochaco Uraraka": 5,
+        "Tsuyu Asui": 0,
+        "Kyoka Jiro": 0,
+        "Fumikage Tokoyami": 0,
+        "Hanta Sero": 5,
+        "Mashirao Ojiro": 0,
+        "Mezo Shoji": 0,
+        "Rikido Sato": 0,
+        "Koji Koda": 0,
+        "Toru Hagakure": 5,
+        "Yuga Aoyama": 0,
+        "Dark Shadow": 0
+      }
+    }
+  },
+  "realms": {
+    "Japan": {}
+  },
+  "regions": {
+    "U.A. Campus": {
+      "gridPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "parentRealm": "Japan"
+    },
+    "Musutafu": {
+      "gridPosition": {
+        "x": 0,
+        "y": -1
+      },
+      "parentRealm": "Japan"
+    }
+  },
+  "locations": {
+    "U.A. Academy": {
+      "entryAreaId": "Main Gate",
+      "parentRegion": "U.A. Campus"
+    },
+    "Midoriya Residence": {
+      "entryAreaId": "Midoriya Living Room",
+      "parentRegion": "Musutafu"
+    }
+  },
+  "sceneObjects": {},
+  "areas": {
+    "Main Gate": {
+      "parentLocation": "U.A. Academy"
+    },
+    "Management Course Classrooms": {
+      "parentLocation": "U.A. Academy"
+    },
+    "Lunch Rush's Cafeteria": {
+      "parentLocation": "U.A. Academy"
+    },
+    "Dorm Rooms": {
+      "parentLocation": "U.A. Academy"
+    }
+  },
+  "factions": {
+    "U.A. Faculty and Students": {
+      "factionType": "major"
+    },
+    "Hero Public Safety Commission": {
+      "factionType": "major"
+    }
+  },
+  "npcs": {
+    "Izuku Midoriya": {
+      "name": "Izuku Midoriya",
+      "type": "Hero Course Student",
+      "currentLocation": "Midoriya Residence",
+      "currentArea": "Midoriya Living Room",
+      "gender": "male",
+      "faction": "U.A. Faculty and Students",
+      "level": 2,
+      "tier": "elite",
+      "voiceTag": "male grounded conversational",
+      "basicInfo": "Fixture text 2a.",
+      "hiddenInfo": "Fixture text 2b.",
+      "personality": [
+        "Fixture text 2c.",
+        "Fixture text 2d.",
+        "Fixture text 2e.",
+        "Fixture text 2f.",
+        "Fixture text 2g.",
+        "Fixture text 2h.",
+        "Fixture text 2i.",
+        "Fixture text 2j."
+      ],
+      "abilities": [
+        "Fixture text 2k.",
+        "Fixture text 2l.",
+        "Fixture text 2m.",
+        "Fixture text 2n.",
+        "Fixture text 2o.",
+        "Fixture text 2p."
+      ],
+      "visualDescription": "",
+      "detailType": "detailed",
+      "properName": "Izuku Midoriya",
+      "portraitUrl": "https://images.aidungeon.com/fixture/2q.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100,
+      "worldVoiceId": "mha_izuku_midoriya",
+      "portraits": {
+        "uniform": "https://images.aidungeon.com/fixture/2r.png",
+        "costume": "https://images.aidungeon.com/fixture/2s.png",
+        "casual": "https://images.aidungeon.com/fixture/2t.png",
+        "gym": "https://images.aidungeon.com/fixture/2u.png",
+        "winter": "https://images.aidungeon.com/fixture/2v.png",
+        "early costume": "https://images.aidungeon.com/fixture/2w.png",
+        "usj costume": "https://images.aidungeon.com/fixture/2x.png"
+      },
+      "initialKnown": true,
+      "status": "",
+      "portraitUrlSource": "initialGameState",
+      "hpMax": 540,
+      "hpCurrent": 540,
+      "additionalFields": {
+        "order": 0
+      }
+    },
+    "Izuku Midoriya (Sports Festival)": {
+      "name": "Izuku Midoriya",
+      "type": "Hero Course Student",
+      "currentLocation": "",
+      "currentArea": "",
+      "gender": "male",
+      "faction": "U.A. Faculty and Students",
+      "level": 10,
+      "tier": "elite",
+      "voiceTag": "male grounded conversational",
+      "basicInfo": "Fixture text 2y.",
+      "hiddenInfo": "Fixture text 2z.",
+      "personality": [
+        "Fixture text 30.",
+        "Fixture text 31.",
+        "Fixture text 32.",
+        "Fixture text 33.",
+        "Fixture text 34.",
+        "Fixture text 35.",
+        "Fixture text 36."
+      ],
+      "abilities": [
+        "Fixture text 37.",
+        "Fixture text 38.",
+        "Fixture text 39.",
+        "Fixture text 3a.",
+        "Fixture text 3b.",
+        "Fixture text 3c."
+      ],
+      "visualDescription": "",
+      "detailType": "detailed",
+      "properName": "Izuku Midoriya",
+      "portraitUrl": "https://images.aidungeon.com/fixture/3d.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100,
+      "worldVoiceId": "mha_izuku_midoriya",
+      "portraits": {
+        "uniform": "https://images.aidungeon.com/fixture/3e.png",
+        "costume": "https://images.aidungeon.com/fixture/3f.png",
+        "casual": "https://images.aidungeon.com/fixture/3g.png",
+        "gym": "https://images.aidungeon.com/fixture/3h.png",
+        "winter": "https://images.aidungeon.com/fixture/3i.png",
+        "early costume": "https://images.aidungeon.com/fixture/3j.png",
+        "usj costume": "https://images.aidungeon.com/fixture/3k.png"
+      },
+      "initialKnown": false,
+      "status": "",
+      "portraitUrlSource": "initialGameState",
+      "hpMax": 900,
+      "hpCurrent": 900,
+      "additionalFields": {
+        "order": 1
+      }
+    }
+  },
+  "worldLore": {
+    "The Age of Quirks": {
+      "type": "worldLore"
+    },
+    "Quirk Genetics and Inheritance": {
+      "type": "worldLore"
+    }
+  },
+  "itemTypes": {
+    "Yen": {
+      "name": "Yen",
+      "category": "Currency",
+      "bonuses": [],
+      "description": "Fixture text 3l.",
+      "imageUrl": "https://images.aidungeon.com/fixture/3m.png",
+      "imageFocusX": 50,
+      "imageFocusY": 50,
+      "imageZoom": 100,
+      "imageUrlSource": "initialGameState"
+    },
+    "U.A. school uniform": {
+      "name": "U.A. school uniform",
+      "category": "Armor",
+      "slot": "Outfit",
+      "bonuses": [],
+      "description": "Fixture text 3n.",
+      "imageUrl": "https://images.aidungeon.com/fixture/3o.png",
+      "imageFocusX": 50,
+      "imageFocusY": 50,
+      "imageZoom": 100,
+      "tier": "artisan",
+      "imageUrlSource": "initialGameState"
+    }
+  },
+  "npcTypes": {
+    "Hero Course Student": {
+      "name": "Hero Course Student",
+      "vulnerabilities": [],
+      "resistances": [],
+      "immunities": [],
+      "description": "Fixture text 3p."
+    },
+    "General Studies Student": {
+      "name": "General Studies Student",
+      "vulnerabilities": [],
+      "resistances": [],
+      "immunities": [],
+      "description": "Fixture text 3q."
+    }
+  },
+  "resourceSettings": {
+    "health": {
+      "initialValue": 200,
+      "maxValue": 200,
+      "rechargeRate": 0,
+      "restRechargeMultiplier": 0.25,
+      "color": "#ef4444",
+      "gainPerLevel": 20,
+      "isHealth": true,
+      "usageInstructions": "Fixture text 3r."
+    },
+    "stamina": {
+      "initialValue": 150,
+      "maxValue": 150,
+      "rechargeRate": 8,
+      "restRechargeMultiplier": 1,
+      "color": "#22c55e",
+      "gainPerLevel": 5,
+      "usageInstructions": "Fixture text 3s."
+    },
+    "Quirk Strain": {
+      "initialValue": 0,
+      "maxValue": 100,
+      "rechargeRate": -4,
+      "restRechargeMultiplier": 0,
+      "color": "#f97316",
+      "gainPerLevel": 10,
+      "usageInstructions": "Fixture text 3t."
+    }
+  },
+  "skills": {
+    "Athletics": {
+      "attribute": "power",
+      "type": "utility"
+    },
+    "Climbing": {
+      "attribute": "power",
+      "type": "utility"
+    }
+  },
+  "abilities": {
+    "Ember Jet": {
+      "name": "Ember Jet",
+      "description": "Fixture text 3u.",
+      "requirements": [
+        {
+          "type": "trait",
+          "variable": "Fire Quirk",
+          "amount": 1
+        },
+        {
+          "type": "skill",
+          "variable": "Quirk Output",
+          "amount": 1
+        }
+      ],
+      "bonus": 5,
+      "cooldown": 0
+    },
+    "Blaze Screen": {
+      "name": "Blaze Screen",
+      "description": "Fixture text 3v.",
+      "requirements": [
+        {
+          "type": "trait",
+          "variable": "Fire Quirk",
+          "amount": 1
+        },
+        {
+          "type": "skill",
+          "variable": "Quirk Control",
+          "amount": 1
+        }
+      ],
+      "bonus": 6,
+      "cooldown": 1
+    }
+  },
+  "storyStarts": {
+    "Random": {
+      "name": "Random",
+      "description": "Fixture text 3w.",
+      "storyStart": "Fixture text 3x.",
+      "locations": [
+        "Musutafu Station District",
+        "Kiyashi Shopping Mall",
+        "Dagobah Municipal Beach Park",
+        "Central Tokyo Streets",
+        "Tokyo Station",
+        "Hosu Downtown",
+        "Yokohama Harbor District"
+      ],
+      "locationAreas": [],
+      "isDefault": false,
+      "questGenerationGuidance": "Fixture text 3y."
+    },
+    "Write Your Own": {
+      "name": "Write Your Own",
+      "description": "Fixture text 3z.",
+      "storyStart": "",
+      "locations": [
+        "U.A. Academy",
+        "U.A. Stadium",
+        "Unforeseen Simulation Joint (USJ)",
+        "Ground Beta",
+        "Training Ground Gamma",
+        "Gym Gamma",
+        "Musutafu Station District",
+        "Kiyashi Shopping Mall",
+        "Dagobah Municipal Beach Park",
+        "Midoriya Residence",
+        "Bakugo Residence",
+        "Aldera High School",
+        "Musutafu Police Headquarters",
+        "Musutafu General Hospital",
+        "Hero Agency Row",
+        "Endeavor Hero Agency",
+        "Todoroki Estate",
+        "Hero Public Safety Commission Headquarters",
+        "Best Jeanist Hero Agency",
+        "Central Tokyo Streets",
+        "Hero Billboard Chart Hall",
+        "Tokyo Broadcasting Center",
+        "Tokyo Station",
+        "Hosu Downtown",
+        "Hosu Back Alleys",
+        "Manual Hero Agency",
+        "Hosu General Hospital",
+        "Gran Torino's Apartment",
+        "Kamino Ward",
+        "League Hideout Bar",
+        "Nomu Warehouse",
+        "Yokohama Harbor District",
+        "Takoba Municipal Stadium",
+        "Deika City",
+        "Gunga Mountain Villa",
+        "Jaku City",
+        "Jaku General Hospital",
+        "Wild Wild Pussycats Lodge",
+        "Beast's Forest",
+        "Kota's Secret Hideout",
+        "Osaka Downtown",
+        "Fat Gum Hero Agency",
+        "Sir Nighteye Hero Agency",
+        "Shie Hassaikai Compound",
+        "Fukuoka Downtown",
+        "Hawks Hero Agency",
+        "Hakata Station",
+        "Tartarus",
+        "Tartarus Transfer Port",
+        "Shin-Osaka Station",
+        "Kyoto Station",
+        "Nagoya Station",
+        "Sannomiya Station",
+        "Hiroshima Station",
+        "Kanazawa Station",
+        "Utsunomiya Station",
+        "Tokyo Bayside Mall",
+        "Umeda Station Complex",
+        "Hakata Canal Mall",
+        "Musutafu Highway Outlets",
+        "Okuto Island",
+        "Mount Fuji Battlefield"
+      ],
+      "locationAreas": [],
+      "isDefault": false,
+      "allowPlayerInput": true
+    }
+  },
+  "gameModes": {
+    "Go Beyond": {
+      "name": "Go Beyond",
+      "description": "Fixture text 40.",
+      "instructions": "Fixture text 41.",
+      "npcIntentInstructions": "Fixture text 42.",
+      "difficulty": "medium",
+      "askTheNarratorPrompt": "Fixture text 43."
+    },
+    "Heights Alliance": {
+      "name": "Heights Alliance",
+      "description": "Fixture text 44.",
+      "instructions": "Fixture text 45.",
+      "npcIntentInstructions": "Fixture text 46.",
+      "difficulty": "easy",
+      "askTheNarratorPrompt": "Fixture text 47."
+    }
+  },
+  "traits": {
+    "Mutant Feature - Cat Ears": {
+      "name": "Mutant Feature - Cat Ears",
+      "description": "Fixture text 48.",
+      "traitNarrativeEffects": "Fixture text 49.",
+      "attributes": [],
+      "skills": [],
+      "resources": [],
+      "abilities": [],
+      "startingItems": [],
+      "unlockedBy": [],
+      "excludedBy": [],
+      "requirements": []
+    },
+    "Mutant Feature - Dog Ears": {
+      "name": "Mutant Feature - Dog Ears",
+      "description": "Fixture text 4a.",
+      "traitNarrativeEffects": "Fixture text 4b.",
+      "attributes": [],
+      "skills": [],
+      "resources": [],
+      "abilities": [],
+      "startingItems": [],
+      "unlockedBy": [],
+      "excludedBy": [],
+      "requirements": []
+    }
+  },
+  "traitCategories": {
+    "Path": {
+      "maxSelections": 1,
+      "traits": [
+        "U.A. Hero Course (Class 1-A)",
+        "U.A. Hero Course (Class 1-B)",
+        "U.A. General Studies",
+        "U.A. Support Course",
+        "U.A. Management Course",
+        "qFdkn6Jx",
+        "Licensed Pro Hero",
+        "Licensed Sidekick",
+        "League of Villains Recruit",
+        "Independent Villain",
+        "Vigilante",
+        "Civilian Life"
+      ],
+      "subcategories": [
+        {
+          "name": "U.A. students",
+          "description": "🎓 U.A. Academy: its students and its teachers.",
+          "traits": [
+            "U.A. Hero Course (Class 1-A)",
+            "U.A. Hero Course (Class 1-B)",
+            "U.A. General Studies",
+            "U.A. Support Course",
+            "U.A. Management Course",
+            "qFdkn6Jx"
+          ]
+        },
+        {
+          "name": "Working heroes",
+          "description": "🦸 Licensed pros working the streets.",
+          "traits": [
+            "Licensed Pro Hero",
+            "Licensed Sidekick"
+          ]
+        },
+        {
+          "name": "Villains",
+          "description": "🦹 The other side.",
+          "traits": [
+            "League of Villains Recruit",
+            "Independent Villain"
+          ]
+        },
+        {
+          "name": "Outside the system",
+          "description": "🌆 No license, no academy.",
+          "traits": [
+            "Vigilante",
+            "Civilian Life"
+          ]
+        }
+      ]
+    },
+    "H677MQ-u": {
+      "maxSelections": 1,
+      "traits": [
+        "One For All Quirk"
+      ]
+    }
+  },
+  "premadeCharacters": [
+    {
+      "id": "zEc_fF_V",
+      "name": "Haruto Kitamine",
+      "gender": "male",
+      "description": "Fixture text 4c.",
+      "traits": [
+        "Emitter",
+        "Barrier Quirk",
+        "Drawback: Stamina Drain",
+        "Exceptional Quirk",
+        "From Northern Japan",
+        "Ordinary Family",
+        "U.A. Hero Course (Class 1-A)",
+        "Rescue Specialist",
+        "Save Everyone",
+        "Rescue Kit",
+        "Studied: Climbing",
+        "Studied: First Aid",
+        "Earnest",
+        "Stubborn",
+        "Portrait Style - Dsar's Original Modern Anime",
+        "Portrait Frame - Waist-Up",
+        "Tall Build",
+        "Fair Skin",
+        "Short Hair",
+        "Black Hair",
+        "Dark Brown Eyes",
+        "Outfit - U.A. School Uniform",
+        "Expression - Determined",
+        "Background - U.A. Main Gate in Spring"
+      ],
+      "voiceTag": "male steady approachable",
+      "portraitUrl": "https://images.aidungeon.com/fixture/4d.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100
+    }
+  ],
+  "triggerDefinitions": {
+    "XnQrkexa": {
+      "name": "Day Plan: day 3 [random]",
+      "recurring": true,
+      "conditions": [
+        {
+          "type": "read-number",
+          "key": "currentDay",
+          "operator": "equals",
+          "value": 3
+        },
+        {
+          "type": "read-number",
+          "key": "btMode",
+          "operator": "equals",
+          "value": 0
+        }
+      ],
+      "effects": [],
+      "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()"
+    },
+    "Clock: native sync": {
+      "name": "Clock: native sync",
+      "recurring": true,
+      "effects": [],
+      "script": "Fixture text 4e.",
+      "conditions": [
+        {
+          "type": "action-text",
+          "operator": "regex",
+          "value": ".*"
+        }
+      ]
+    },
+    "Resources: stamina floor": {
+      "name": "Resources: stamina floor",
+      "recurring": true,
+      "conditions": [
+        {
+          "type": "player-resource",
+          "resource": "stamina",
+          "operator": "lessThan",
+          "value": 0
+        }
+      ],
+      "effects": [
+        {
+          "type": "player-resource",
+          "resource": "stamina",
+          "operator": "set",
+          "value": 0
+        }
+      ],
+      "script": ""
+    },
+    "Campus: off for the war": {
+      "name": "Campus: off for the war",
+      "recurring": false,
+      "conditions": [
+        {
+          "type": "read-boolean",
+          "key": "done_leave_for_troy",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "type": "read-boolean",
+          "key": "done_hospital_after_victory",
+          "operator": "equals",
+          "value": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "write-boolean",
+          "key": "campusOff",
+          "operator": "set",
+          "value": true
+        }
+      ],
+      "script": ""
+    },
+    "Campus: back after the war": {
+      "name": "Campus: back after the war",
+      "recurring": false,
+      "conditions": [
+        {
+          "type": "read-boolean",
+          "key": "done_hospital_after_victory",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "type": "read-boolean",
+          "key": "done_embers_through_graduation",
+          "operator": "equals",
+          "value": false
+        }
+      ],
+      "effects": [
+        {
+          "type": "write-boolean",
+          "key": "campusOff",
+          "operator": "set",
+          "value": false
+        }
+      ],
+      "script": ""
+    },
+    "Campus: off after graduation": {
+      "name": "Campus: off after graduation",
+      "recurring": false,
+      "conditions": [
+        {
+          "type": "read-boolean",
+          "key": "done_embers_through_graduation",
+          "operator": "equals",
+          "value": true
+        }
+      ],
+      "effects": [
+        {
+          "type": "write-boolean",
+          "key": "campusOff",
+          "operator": "set",
+          "value": true
+        }
+      ],
+      "script": ""
+    },
+    "Travel: named shop": {
+      "name": "Travel: named shop",
+      "recurring": true,
+      "effects": [],
+      "conditions": [
+        {
+          "type": "action-text",
+          "operator": "regex",
+          "value": "Fixture text 4f."
+        },
+        {
+          "type": "action-text",
+          "operator": "regex",
+          "value": "Fixture text 4g."
+        }
+      ],
+      "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()"
+    }
+  },
+  "worldVoices": {
+    "new-voice-1": {
+      "voiceTag": "Male Voice actor - Anime Dub",
+      "effects": {
+        "pitch": {
+          "enabled": true,
+          "semitones": 0
+        },
+        "reverb": {
+          "enabled": false,
+          "space": "room",
+          "mix": 0.47
+        },
+        "echo": {
+          "enabled": false,
+          "delayMs": 260,
+          "feedback": 0.35,
+          "mix": 0.3
+        },
+        "eq": {
+          "enabled": false,
+          "highPass": {
+            "enabled": false,
+            "frequency": 80
+          },
+          "lowShelf": {
+            "enabled": false,
+            "frequency": 150,
+            "gainDb": 0
+          },
+          "bell1": {
+            "enabled": false,
+            "frequency": 500,
+            "gainDb": 0,
+            "q": 1
+          },
+          "bell2": {
+            "enabled": false,
+            "frequency": 3000,
+            "gainDb": 0,
+            "q": 1
+          },
+          "highShelf": {
+            "enabled": false,
+            "frequency": 8000,
+            "gainDb": 0
+          },
+          "lowPass": {
+            "enabled": false,
+            "frequency": 12000
+          }
+        },
+        "distortion": {
+          "enabled": false,
+          "drive": 0.4
+        },
+        "output": {
+          "enabled": false,
+          "gainDb": 0,
+          "compressor": true
+        }
+      },
+      "instructions": "Anime voice actor from MHA, English Dub anime"
+    },
+    "mha_hitoshi_shinso": {
+      "voiceTag": "male laconic calm",
+      "instructions": "Fixture text 4h.",
+      "speed": 0.92,
+      "exposeInCharacterCreation": false,
+      "effects": {
+        "pitch": {
+          "enabled": true,
+          "semitones": -1
+        }
+      }
+    }
+  },
+  "narratorStyle": "Fixture text 4i.",
+  "successLevelSettings": {
+    "firstSuccessfulTierId": "mixed-results",
+    "tiers": [
+      {
+        "id": "critical-failure",
+        "name": "Wipeout",
+        "minScore": null,
+        "maxScore": -66,
+        "imageUrl": "",
+        "prompt": "Fixture text 4j."
+      },
+      {
+        "id": "failure",
+        "name": "Not Yet",
+        "minScore": -65,
+        "maxScore": -51,
+        "imageUrl": "",
+        "prompt": "Fixture text 4k."
+      },
+      {
+        "id": "mixed-results",
+        "name": "Pushed Through",
+        "minScore": -50,
+        "maxScore": -26,
+        "imageUrl": "",
+        "prompt": "Fixture text 4l."
+      },
+      {
+        "id": "basic-success",
+        "name": "Pulled It Off",
+        "minScore": -25,
+        "maxScore": -1,
+        "imageUrl": "",
+        "prompt": "Fixture text 4m."
+      },
+      {
+        "id": "success",
+        "name": "Clean Work",
+        "minScore": 0,
+        "maxScore": 24,
+        "imageUrl": "",
+        "prompt": "Fixture text 4n."
+      },
+      {
+        "id": "great-success",
+        "name": "Go Beyond!",
+        "minScore": 25,
+        "maxScore": 49,
+        "imageUrl": "",
+        "prompt": "Fixture text 4o."
+      },
+      {
+        "id": "critical-success",
+        "name": "PLUS ULTRA!",
+        "minScore": 50,
+        "maxScore": null,
+        "imageUrl": "",
+        "prompt": "Fixture text 4p."
+      }
+    ]
+  },
+  "death": {
+    "permadeath": false,
+    "instructions": "Fixture text 4q."
+  },
+  "endGame": {
+    "win": {
+      "endCondition": "win",
+      "instructions": "Fixture text 4r."
+    },
+    "lose": {
+      "endCondition": "lose",
+      "instructions": "Fixture text 4s."
+    },
+    "end": {
+      "endCondition": "end",
+      "instructions": "Fixture text 4t."
+    }
+  },
+  "relationshipStages": [
+    {
+      "name": "Nemesis",
+      "minScore": -100,
+      "maxScore": -81
+    },
+    {
+      "name": "Enemy",
+      "minScore": -80,
+      "maxScore": -61
+    },
+    {
+      "name": "Hostile",
+      "minScore": -60,
+      "maxScore": -41
+    },
+    {
+      "name": "Distrustful",
+      "minScore": -40,
+      "maxScore": -21
+    },
+    {
+      "name": "Wary",
+      "minScore": -20,
+      "maxScore": -6
+    },
+    {
+      "name": "Neutral",
+      "minScore": -5,
+      "maxScore": 5
+    },
+    {
+      "name": "Acquainted",
+      "minScore": 6,
+      "maxScore": 20
+    },
+    {
+      "name": "Friendly",
+      "minScore": 21,
+      "maxScore": 40
+    },
+    {
+      "name": "Close",
+      "minScore": 41,
+      "maxScore": 60
+    },
+    {
+      "name": "Trusted",
+      "minScore": 61,
+      "maxScore": 80
+    },
+    {
+      "name": "Inseparable",
+      "minScore": 81,
+      "maxScore": 100
+    }
+  ],
+  "locationSettings": {
+    "regionSize": 40,
+    "simpleRadius": 2,
+    "complexRadius": 5,
+    "regionLocationCount": 8,
+    "avgTravelDistance": 10,
+    "minTravelDistance": 2
+  },
+  "itemSettings": {
+    "currencyName": "Yen",
+    "tiers": {
+      "mundane": {
+        "displayName": "Everyday",
+        "color": "#bcbcbc",
+        "description": "Fixture text 4u.",
+        "rarityGuidance": "Common everyday goods, broadly available in hero society.",
+        "generationAllowed": true,
+        "valueRange": {
+          "min": 100,
+          "max": 20000
+        },
+        "bonusPolicy": {
+          "initialMaximumPicks": 1
+        }
+      },
+      "artisan": {
+        "displayName": "Quality",
+        "color": "#2fb6ff",
+        "description": "Fixture text 4v.",
+        "rarityGuidance": "Fixture text 4w.",
+        "generationAllowed": true,
+        "valueRange": {
+          "min": 1000,
+          "max": 150000
+        },
+        "bonusPolicy": {
+          "initialMaximumPicks": 2
+        }
+      },
+      "special": {
+        "displayName": "Pro Grade",
+        "color": "#ce85ff",
+        "description": "Fixture text 4x.",
+        "rarityGuidance": "Fixture text 4y.",
+        "generationAllowed": true,
+        "valueRange": {
+          "min": 20000,
+          "max": 1000000
+        },
+        "bonusPolicy": {
+          "initialMaximumPicks": 3
+        }
+      },
+      "legendary": {
+        "displayName": "One of a Kind",
+        "color": "#ff7865",
+        "description": "Fixture text 4z.",
+        "rarityGuidance": "Unique items placed deliberately by the creator.",
+        "generationAllowed": false,
+        "valueRange": {
+          "min": 1000000,
+          "max": 100000000
+        },
+        "bonusPolicy": {
+          "initialMaximumPicks": 4
+        }
+      }
+    },
+    "tierGenerationEnabled": true,
+    "imageGenerationEnabled": true,
+    "itemSlots": [
+      {
+        "slot": "Outfit",
+        "category": "Armor",
+        "quantity": 1
+      },
+      {
+        "slot": "Support Gear",
+        "category": "Support Gear",
+        "quantity": 2
+      },
+      {
+        "slot": "Weapon",
+        "category": "Weapon",
+        "quantity": 1
+      },
+      {
+        "slot": "Accessory",
+        "category": "Accessory",
+        "quantity": 2
+      },
+      {
+        "slot": "Carried",
+        "category": "Tool",
+        "quantity": 3
+      }
+    ],
+    "itemCategories": [
+      "Currency",
+      "Armor",
+      "Weapon",
+      "Support Gear",
+      "Tool",
+      "Consumable",
+      "Accessory"
+    ]
+  },
+  "combatSettings": {
+    "tierXPRewards": {
+      "trivial": 10,
+      "weak": 50,
+      "average": 100,
+      "strong": 150,
+      "elite": 200,
+      "boss": 400,
+      "mythic": 1000
+    },
+    "abilityCooldown": 2,
+    "abilityBonus": 10,
+    "npcDailyHealingAmount": 120,
+    "damageTypes": [
+      "bludgeoning",
+      "slashing",
+      "piercing",
+      "explosive",
+      "fire",
+      "cold",
+      "electric",
+      "sonic",
+      "corrosive",
+      "toxic",
+      "psychic",
+      "force",
+      "light",
+      "biological"
+    ],
+    "damageTypePresentation": {
+      "bludgeoning": {
+        "emoji": "👊"
+      },
+      "slashing": {
+        "emoji": "⚔️"
+      },
+      "piercing": {
+        "emoji": "🗡️"
+      },
+      "explosive": {
+        "emoji": "💥"
+      },
+      "fire": {
+        "emoji": "🔥"
+      },
+      "cold": {
+        "emoji": "🧊"
+      },
+      "electric": {
+        "emoji": "⚡"
+      },
+      "sonic": {
+        "emoji": "📢"
+      },
+      "corrosive": {
+        "emoji": "🧪"
+      },
+      "toxic": {
+        "emoji": "☣️"
+      },
+      "psychic": {
+        "emoji": "🧠"
+      },
+      "force": {
+        "emoji": "💨"
+      },
+      "light": {
+        "emoji": "🌟"
+      },
+      "biological": {
+        "emoji": "🧬"
+      }
+    }
+  },
+  "otherSettings": {
+    "npcHealthPerLevel": 30,
+    "npcMinHealth": 300,
+    "visualNovelModeByDefault": true,
+    "alwaysRunNPCIntents": false
+  },
+  "progressionSettings": {
+    "startingCharacterLevelUpRequirement": 1000,
+    "extraRequiredXPPerCharacterLevel": 300,
+    "maxCharacterLevel": 60,
+    "abilityPointEveryLevels": 1,
+    "abilityPointsPerGrant": 1,
+    "attributePointEveryLevels": 4
+  },
+  "skillSettings": {
+    "maxSkillLevel": 100,
+    "maxSkillSuccessLevel": 100,
+    "skillXPRewards": {
+      "small": 40,
+      "medium": 60,
+      "large": 100,
+      "huge": 150
+    },
+    "xpFromNewSkill": 100,
+    "trainingCooldown": 10,
+    "skillBonusModifier": 1
+  },
+  "storySettings": {
+    "worldBackground": "Fixture text 50.",
+    "questGenerationGuidance": "Fixture text 51."
+  },
+  "characterCreationMusic": "fantasy",
+  "gameplayMusicSettings": {
+    "characterCreationTrackId": "CharacterCreationMHA",
+    "tracks": {
+      "Apprehensive": {
+        "matchTags": [
+          "dread",
+          "ominous",
+          "lurking",
+          "danger",
+          "warning",
+          "threatening",
+          "tense",
+          "anxious",
+          "uneasy",
+          "foreboding",
+          "suspicious",
+          "nervous"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/52.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/53.png"
+          }
+        ]
+      },
+      "Awestruck": {
+        "matchTags": [
+          "wonder",
+          "magnificent",
+          "ancient",
+          "revelation",
+          "sacred",
+          "overwhelming",
+          "majestic",
+          "vast",
+          "breathtaking",
+          "awe",
+          "mystical",
+          "divine",
+          "grandeur",
+          "discovery"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/54.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/55.png"
+          }
+        ]
+      },
+      "Fighting": {
+        "matchTags": [
+          "combat",
+          "battle",
+          "fighting",
+          "attack",
+          "clash",
+          "warfare",
+          "strike",
+          "assault"
+        ],
+        "cues": [
+          "combat"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/56.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/57.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/58.png"
+          }
+        ]
+      },
+      "CharacterCreationMHA": {
+        "cues": [
+          "character-creation"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/59.png"
+          }
+        ]
+      },
+      "Calm": {
+        "matchTags": [
+          "peaceful",
+          "safe",
+          "rest",
+          "serene",
+          "tranquil",
+          "relaxed",
+          "shelter",
+          "stillness",
+          "meditative",
+          "comfort"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5a.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5b.png"
+          }
+        ]
+      },
+      "Dead": {
+        "matchTags": [
+          "death",
+          "killed",
+          "fallen",
+          "tragedy",
+          "grief",
+          "devastating",
+          "perished",
+          "fatal"
+        ],
+        "cues": [
+          "dead"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5c.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5d.png"
+          }
+        ]
+      },
+      "Distraught": {
+        "matchTags": [
+          "distress",
+          "turmoil",
+          "betrayal",
+          "anguish",
+          "conflict",
+          "desperate",
+          "troubled",
+          "dilemma",
+          "confrontation",
+          "argument",
+          "tension",
+          "accusation",
+          "rejection",
+          "bitter"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5e.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5f.png"
+          }
+        ]
+      },
+      "Dying": {
+        "cues": [
+          "dying"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5g.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5h.png"
+          }
+        ]
+      },
+      "Eulogizing": {
+        "matchTags": [
+          "mourning",
+          "memorial",
+          "funeral",
+          "tribute",
+          "remembrance",
+          "farewell",
+          "honoring",
+          "grave"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5i.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5j.png"
+          }
+        ]
+      },
+      "Exuberant": {
+        "matchTags": [
+          "excitement",
+          "energetic",
+          "wild",
+          "celebration",
+          "dancing",
+          "festival",
+          "jubilant",
+          "excited",
+          "revelry",
+          "exhilarating",
+          "raucous",
+          "festive"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5k.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5l.png"
+          }
+        ]
+      },
+      "Happy": {
+        "matchTags": [
+          "cheerful",
+          "pleasant",
+          "friendly",
+          "lighthearted",
+          "warm",
+          "kind",
+          "reunion",
+          "welcome",
+          "hopeful",
+          "gentle",
+          "tender"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5m.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5n.png"
+          }
+        ]
+      },
+      "Investigatory": {
+        "matchTags": [
+          "investigation",
+          "searching",
+          "clues",
+          "hidden",
+          "sneaking",
+          "spying",
+          "detective",
+          "tracking"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5o.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5p.png"
+          }
+        ]
+      },
+      "Morose": {
+        "matchTags": [
+          "melancholy",
+          "somber",
+          "gloomy",
+          "lonely",
+          "bleak",
+          "empty",
+          "weary",
+          "sorrowful",
+          "resigned",
+          "loss",
+          "regret",
+          "desolate"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5q.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5r.png"
+          }
+        ]
+      },
+      "Near_Dead": {
+        "cues": [
+          "near-death"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5s.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5t.png"
+          }
+        ]
+      },
+      "Pursued": {
+        "matchTags": [
+          "chase",
+          "fleeing",
+          "escape",
+          "pursuit",
+          "hunted",
+          "running",
+          "urgent",
+          "panic",
+          "frantic"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5u.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5v.png"
+          }
+        ]
+      },
+      "Recover": {
+        "cues": [
+          "recovery"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5w.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5x.png"
+          }
+        ]
+      },
+      "Spooked": {
+        "matchTags": [
+          "horror",
+          "supernatural",
+          "haunted",
+          "eerie",
+          "ghost",
+          "creepy",
+          "cursed",
+          "unnatural",
+          "sinister",
+          "macabre",
+          "unsettling"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/5y.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/5z.png"
+          }
+        ]
+      },
+      "Travelling": {
+        "matchTags": [
+          "journey",
+          "travel",
+          "road",
+          "adventure",
+          "exploring",
+          "trek",
+          "wandering",
+          "path",
+          "expedition",
+          "voyage",
+          "roaming"
+        ],
+        "cues": [
+          "travel"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/60.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/61.png"
+          }
+        ]
+      },
+      "Triumphant": {
+        "matchTags": [
+          "victory",
+          "triumph",
+          "heroic",
+          "conquered",
+          "achievement",
+          "glory",
+          "champion",
+          "winning",
+          "victorious",
+          "glorious",
+          "legendary",
+          "celebrated"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/62.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/63.png"
+          }
+        ]
+      },
+      "Unconscious": {
+        "matchTags": [
+          "dream",
+          "unconscious",
+          "vision",
+          "trance",
+          "ethereal",
+          "floating",
+          "surreal",
+          "sleep"
+        ],
+        "variants": [
+          {
+            "url": "https://images.aidungeon.com/fixture/64.png"
+          },
+          {
+            "url": "https://images.aidungeon.com/fixture/65.png"
+          }
+        ]
+      }
+    }
+  },
+  "attributeSettings": {
+    "attributeNames": [
+      "power",
+      "speed",
+      "technique",
+      "intelligence",
+      "cooperativeness",
+      "endurance"
+    ],
+    "lowAttributeTraits": {},
+    "maxStartingAttribute": 16,
+    "lowAttributeThreshold": 2,
+    "attributeBonusModifier": 2.5,
+    "attributeStatModifiers": {
+      "endurance": [
+        {
+          "amount": 5,
+          "variable": "health"
+        },
+        {
+          "amount": 5,
+          "variable": "stamina"
+        }
+      ]
+    }
+  },
+  "nameFilterSettings": {
+    "Marcus": {
+      "replacements": [
+        "Masato",
+        "Makoto",
+        "Mamoru",
+        "Masaki",
+        "Minato",
+        "Kenshin"
+      ]
+    },
+    "Chen": {
+      "replacements": [
+        "Chang",
+        "Cheng",
+        "Chu",
+        "Chan",
+        "Chou"
+      ]
+    },
+    "Wei": {
+      "replacements": [
+        "Wang",
+        "Zhang",
+        "Huang",
+        "Guo",
+        "Shen"
+      ]
+    },
+    "Lin": {
+      "replacements": [
+        "Liu",
+        "Yang",
+        "Zhao",
+        "Wu",
+        "Xu"
+      ]
+    },
+    "Mira": {
+      "replacements": [
+        "Mio",
+        "Miyu",
+        "Mayu",
+        "Misaki",
+        "Mana",
+        "Minami"
+      ]
+    },
+    "Elara": {
+      "replacements": [
+        "Erika",
+        "Emi",
+        "Ema",
+        "Eriko",
+        "Ayaka",
+        "Haruka"
+      ]
+    }
+  },
+  "tipSettings": {
+    "tips": [
+      "Fixture text 66.",
+      "Fixture text 67.",
+      "Fixture text 68.",
+      "Fixture text 69.",
+      "Fixture text 6a.",
+      "Fixture text 6b.",
+      "Fixture text 6c.",
+      "Fixture text 6d.",
+      "Fixture text 6e.",
+      "Fixture text 6f.",
+      "Fixture text 6g.",
+      "Fixture text 6h.",
+      "Fixture text 6i.",
+      "Fixture text 6j.",
+      "Fixture text 6k.",
+      "Support gear only gives its bonus while it is equipped.",
+      "Fixture text 6l.",
+      "People remember what you promised them. So do your rivals.",
+      "Fixture text 6m.",
+      "Fixture text 6n."
+    ],
+    "tipDisplayEnabled": true,
+    "tipTurnInterval": 15,
+    "tipMinimumTurns": 5,
+    "tipMaximumTurns": 30
+  },
+  "characterCreationSettings": {
+    "customizationEnabled": true,
+    "premadeCustomizationEnabled": true
+  },
+  "authorSeeds": {
+    "Plus Ultra Heroics": "Fixture text 6o.",
+    "Street-Level Underworld": "Fixture text 6p."
+  },
+  "characterArchetypes": {
+    "Survivor": "Fixture text 6q.",
+    "Boss": "Fixture text 6r.",
+    "Believer": "Fixture text 6s.",
+    "Thrill-Seeker": "Fixture text 6t.",
+    "Watcher": "Fixture text 6u.",
+    "Networker": "Fixture text 6v."
+  },
+  "locationArchetypes": {
+    "Web of Corruption": "Fixture text 6w.",
+    "Power Struggle": "Fixture text 6x.",
+    "True Believers": "Fixture text 6y.",
+    "Living History": "Fixture text 6z.",
+    "Exchange Hub": "Fixture text 70.",
+    "Knowledge Cache": "Fixture text 71."
+  },
+  "regionArchetypes": {
+    "Disputed": "Fixture text 72.",
+    "Meeting": "Fixture text 73.",
+    "Secluded Haven": "Fixture text 74.",
+    "Healing Scars": "Fixture text 75.",
+    "Veiled Wonder": "Fixture text 76.",
+    "Seat of Power": "Fixture text 77."
+  },
+  "encounterElements": {
+    "Street Villain": "Fixture text 78.",
+    "Quirk Accident": "Fixture text 79.",
+    "Rescue Call": "Fixture text 7a.",
+    "Pro on Patrol": "Fixture text 7b.",
+    "Police Checkpoint": "Fixture text 7c.",
+    "Press Ambush": "Fixture text 7d."
+  },
+  "randomNames": {
+    "male": [
+      "Haruki Tsuboi",
+      "Sota Kanemura",
+      "Ryota Ishizaki",
+      "Daichi Morioka",
+      "Kosuke Hanabusa",
+      "Yuta Sakamaki",
+      "Naoki Fujisawa",
+      "Takumi Arakawa",
+      "Shunsuke Okabe",
+      "Kazuma Ueshima",
+      "Ryusei Kuroda",
+      "Tomoya Hiraga",
+      "Kenta Matsubara",
+      "Yamato Nishiwaki",
+      "Riku Odagiri",
+      "Hayato Shimizu",
+      "Soma Takeuchi",
+      "Itsuki Yanagawa",
+      "Kaito Ebisawa",
+      "Ren Mochizuki",
+      "Daiki Hosokawa",
+      "Yusuke Tamura",
+      "Shinji Aoki",
+      "Masato Iwasaki",
+      "Takeru Nagai",
+      "Hiroto Maeda",
+      "Junpei Kodama",
+      "Akihiro Kawano",
+      "Ryo Fujimori",
+      "Taiga Murakami",
+      "Kohei Asano",
+      "Yoshiki Hattori",
+      "Genta Nomura",
+      "Kazuki Inoue",
+      "Makoto Shibata",
+      "Seiji Kondo",
+      "Tatsuya Okuda",
+      "Noboru Kaneda",
+      "Shohei Yamaguchi",
+      "Atsushi Hamada",
+      "Kenichi Sugawara",
+      "Haruto Ishikawa",
+      "Minato Ozawa",
+      "Kanata Yoshida",
+      "Eita Morimoto",
+      "Fumiya Kubota",
+      "Gaku Hirano",
+      "Hikaru Sawada",
+      "Jun Takagi",
+      "Kei Ohashi",
+      "Masaki Tsuchiya",
+      "Naoya Kitamura",
+      "Osamu Takeda",
+      "Ryuji Komatsu",
+      "Satoru Endo",
+      "Tetsuya Nakano",
+      "Wataru Kanda",
+      "Yoshito Hara",
+      "Daisuke Ikeda",
+      "Eiji Tanabe",
+      "Goro Kishimoto",
+      "Hiroshi Okamoto",
+      "Isamu Shirai",
+      "Kenshin Ota",
+      "Mamoru Kurata",
+      "Nobuyuki Ando",
+      "Ryohei Sakai",
+      "Shigeru Nagano",
+      "Takahiro Morita",
+      "Yasuo Kimura",
+      "Yoshiaki Kato"
+    ],
+    "female": [
+      "Aoi Kanzaki",
+      "Hina Sakurada",
+      "Mio Tachibana",
+      "Yui Hasegawa",
+      "Riko Ishida",
+      "Saki Nakamura",
+      "Nanami Fujita",
+      "Kaede Morishita",
+      "Ayaka Uchida",
+      "Rin Takahashi",
+      "Sana Kobayashi",
+      "Misaki Ono",
+      "Yuna Watanabe",
+      "Chihiro Matsuda",
+      "Haruka Nishimura",
+      "Akari Okada",
+      "Kana Ishii",
+      "Mayu Kondo",
+      "Natsumi Endo",
+      "Emi Yamashita",
+      "Honoka Sugiyama",
+      "Koharu Hayashi",
+      "Asuka Tamura",
+      "Erika Shimada",
+      "Fuka Noguchi",
+      "Hikari Miyazaki",
+      "Izumi Sakai",
+      "Kanon Ueda",
+      "Kotone Hirose",
+      "Mana Kubo",
+      "Minami Kawaguchi",
+      "Nao Tsuji",
+      "Noa Furukawa",
+      "Rena Ogawa",
+      "Risa Kamata",
+      "Sayaka Murata",
+      "Shiori Yokoyama",
+      "Suzu Tanizaki",
+      "Tomoka Kaneko",
+      "Wakana Imai",
+      "Yoko Sugimoto",
+      "Yuka Hoshino",
+      "Yuzuki Kuroki",
+      "Ami Shiraishi",
+      "Chika Moriyama",
+      "Eriko Takano",
+      "Fumiko Hamasaki",
+      "Hanae Mizutani",
+      "Junko Arai",
+      "Kaori Oshima",
+      "Kumiko Saito",
+      "Madoka Hirata",
+      "Megumi Nagata",
+      "Miyu Kitagawa",
+      "Nozomi Ichikawa",
+      "Reiko Matsui",
+      "Sachiko Yoshimura",
+      "Satsuki Okamura",
+      "Umi Tokuda",
+      "Yasuko Nakagawa",
+      "Yoshiko Ikeda",
+      "Airi Tsukamoto",
+      "Arisa Kojima",
+      "Chiaki Horie",
+      "Ema Takayama",
+      "Kyoko Fujii",
+      "Mirei Nakano",
+      "Nene Sakamoto",
+      "Rio Kurosawa",
+      "Saya Hamaguchi",
+      "Tsubasa Nishida"
+    ]
+  },
+  "aiInstructions": {
+    "generateStory": {
+      "How to Use the Narrator": "Fixture text 7e.",
+      "Turn Structure": "Fixture text 7f.",
+      "Turn Boundaries and Endings": "Fixture text 7g.",
+      "Player Agency": "Fixture text 7h.",
+      "Combat Narration": "Fixture text 7i.",
+      "Victory and Downtime": "Fixture text 7j.",
+      "Character Behavior": "Fixture text 7k.",
+      "Style Principles": "Fixture text 7l.",
+      "custom": "Fixture text 7m.",
+      "MHA Story Rules": "Fixture text 7n.",
+      "Canon Voices": "Fixture text 7o.",
+      "MHA Scenes on the Page": "Fixture text 7p.",
+      "MHA Days and Parties": "Fixture text 7q.",
+      "MHA Names and Address": "Fixture text 7r.",
+      "MHA Bonds and Social Life": "Fixture text 7s.",
+      "WORLD RULES": "Fixture text 7t.",
+      "MHA One For All Story": "Fixture text 7u."
+    },
+    "generateInitialStart": {
+      "Opening Structure": "Fixture text 7v.",
+      "Style Principles": "Fixture text 7w.",
+      "custom": "",
+      "MHA Openings": "Fixture text 7x.",
+      "MHA Opening Build": "Fixture text 7y.",
+      "MHA Openings by Path": "Fixture text 7z.",
+      "MHA Opening Details": "Fixture text 80.",
+      "MHA Opening Cast Sheet": "Fixture text 81.",
+      "WORLD RULES": "Fixture text 82.",
+      "MHA One For All Story": "Fixture text 83."
+    },
+    "generateActionInfo": {
+      "impact": "Fixture text 84.",
+      "custom": "Fixture text 85.",
+      "MHA Action Resolution": "Fixture text 86.",
+      "MHA Special Moves": "Fixture text 87.",
+      "MHA Checks and Quirk Judgment": "Fixture text 88.",
+      "MHA Fights, Exercises and Rescue": "Fixture text 89.",
+      "MHA Social, Study and Work Checks": "Fixture text 8a.",
+      "WORLD RULES": "Fixture text 8b."
+    },
+    "generateCharacterBackground": {
+      "prompt": "Fixture text 8c.",
+      "custom": "",
+      "backgroundFormatLock": "Fixture text 8d.",
+      "appearanceSupportChecks": "Fixture text 8e.",
+      "appearanceExpansion": "Fixture text 8f.",
+      "appearanceOpening": "Fixture text 8g.",
+      "appearanceSkeleton": "Fixture text 8h.",
+      "appearanceBudget": "Fixture text 8i.",
+      "appearanceRouting": "Fixture text 8j.",
+      "appearanceCraft": "Fixture text 8k.",
+      "colorMaterial": "Fixture text 8l."
+    },
+    "generateConversationStarters": {
+      "Conversation Starter Guidance": "Fixture text 8m.",
+      "custom": "",
+      "MHA Starters": "Fixture text 8n.",
+      "MHA Starter Ideas": "Fixture text 8o."
+    },
+    "generateDialogue": {
+      "Style, Tone, and Length": "Fixture text 8p.",
+      "custom": "",
+      "MHA Dialogue": "Fixture text 8q.",
+      "MHA Chat Setting and Etiquette": "Fixture text 8r.",
+      "MHA What People Will and Won't Say": "Fixture text 8s.",
+      "MHA Keeping Chats Moving": "Fixture text 8t.",
+      "MHA Chats Across Paths": "Fixture text 8u.",
+      "MHA Before U.A.": "Fixture text 8v.",
+      "MHA Names and Address": "Fixture text 8w.",
+      "WORLD RULES": "Fixture text 8x.",
+      "MHA One For All Story": "Fixture text 8y."
+    }
+  },
+  "imagePromptConfiguration": {
+    "npcs": "Fixture text 8z.",
+    "locations": "Fixture text 90.",
+    "areas": "Fixture text 91.",
+    "regions": "Fixture text 92.",
+    "items": "Fixture text 93."
+  },
+  "imageModelSource": "falai-gpt-image-2-5-flare-low",
+  "partyId": "party001"
+}

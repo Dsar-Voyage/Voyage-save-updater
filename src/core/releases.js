@@ -71,10 +71,11 @@ export async function detectRelease(save, adapter, releases, manifests, progress
     const data = record.components?.Trigger;
     if (data && active.has(id)) runtime.set(data.name, data);
   }
+  // 39/9 State Editor saves have no place names (see v39.js); the id stands in for the name there.
   const locationNames = new Map(Object.entries(collection(save, 'locations')).map(([id, r]) =>
-    [id, readData(r, 'Location', adapter.version).name]));
-  const areaNames = new Map(adapter.version === 39 ? Object.entries(collection(save, 'areas')).map(([id, r]) =>
-    [id, readData(r, 'Area', adapter.version).name]) : []);
+    [id, readData(r, 'Location', adapter.version).name ?? id]));
+  const areaNames = new Map(adapter.version === 39 && !adapter.projection ? Object.entries(collection(save, 'areas')).map(([id, r]) =>
+    [id, readData(r, 'Area', adapter.version).name ?? id]) : []);
   const normalizedHashes = new Map();
   const results = [];
   for (let i = 0; i < releases.length; i++) {
