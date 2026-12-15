@@ -34,6 +34,9 @@ const companions = {
 export function adapterFor(save) {
   const version = save.heroesVersion, revision = save.compatibilityRevision;
   if (!((version === 38 && revision === 7) || (version === 39 && [3, 4].includes(revision)))) {
+    if (version === 39 && revision >= 9) {
+      throw new Error(`This save uses Voyage's new save format (version ${version}, revision ${revision}), which went live on December 15, 2026. The updater doesn't support it yet; support is being added. No changes were made, and your save is untouched.`);
+    }
     throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
