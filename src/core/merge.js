@@ -1,4 +1,5 @@
-import { clone, equal, object, own } from './json.js';
+import { clone, equal, object, own, saveShape, restoreShape, normalizeSave } from './json.js';
+import { guardLocks, LOCKED_COLLECTIONS, PARTY_MAPS } from './locks.js';
 import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection, areaIdentity, areaOwners } from './adapters.js';
 import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
@@ -54,7 +55,47 @@ export function mergeSave(job) {
   const down = downSave(job.save, hints);
   const result = mergeV38({ ...job, save: down, idFactory: job.idFactory || makeIdFactory(job.save) }, { projection: adapter.projection, v39: true });
   if (adapter.warning) result.report.warnings.unshift(adapter.warning);
-  return { ...result, adapter, save: result.save && upSave(result.save, job.save, hints) };
+  let save = result.save && upSave(result.save, job.save, hints);
+  // The 2.67 State Editor locks IDs (locks.js): a pasted save may not add or remove records or change references.
+  const shape = saveShape.get(job.save);
+  if (save && adapter.projection && shape?.projection) {
+    const guard = guardLocks(restoreShape(job.save, shape), restoreShape(save, shape));
+    save = normalizeSave(guard.save).save;
+    reportLocks(result.report, guard);
+  }
+  return { ...result, adapter, save };
+}
+
+const LOCK_MESSAGE = 'the 2.67 State Editor refuses a pasted save that adds or removes an entry or changes a reference ("IDs cannot be edited")';
+function reportLocks(report, { dropped, restored, kept }) {
+  const locked = new Set([...LOCKED_COLLECTIONS, ...PARTY_MAPS, 'Trigger']);
+  const move = (change, kind, message) => {
+    const counts = report.sections[change.section];
+    if (counts) { counts[change.kind]--; counts[kind]++; }
+    change.kind = kind; change.message = message;
+  };
+  // Every addition to an entity collection was dropped (the guard keeps the save's record set).
+  for (const change of report.changes) if (locked.has(change.section) && change.kind === 'added') {
+    move(change, 'kept', `Not added: ${LOCK_MESSAGE}. It arrives in a new game.`);
+  }
+  for (const change of report.changes) if (locked.has(change.section) && change.kind === 'removed') {
+    move(change, 'kept', `Kept: ${LOCK_MESSAGE}.`);
+  }
+  const keptNames = new Set(kept.map(k => `${k.section}\0${k.name}`));
+  for (const change of report.changes) if (change.kind === 'updated' && keptNames.has(`${change.section}\0${change.name}`)) {
+    move(change, 'kept', `Kept the save's copy: this update changes a reference, and ${LOCK_MESSAGE}. It arrives in a new game.`);
+  }
+  // One line per record, so players can see exactly what needs a new game (or adding by hand).
+  for (const d of dropped) report.needsNewGame.push({ section: d.section, name: d.name,
+    message: `New entry not added: ${LOCK_MESSAGE}. Needs a new game.` });
+  for (const k of kept) report.needsNewGame.push({ section: k.section, name: k.name,
+    message: `Update not applied (${k.why}): ${LOCK_MESSAGE}. Needs a new game.` });
+  for (const r of restored) report.needsNewGame.push({ section: r.section, name: r.name,
+    message: `Retired entry kept: ${LOCK_MESSAGE}.` });
+  if (dropped.length) report.warnings = report.warnings.filter(w => !/without a title/.test(w));
+  if (dropped.length || kept.length || restored.length) {
+    report.warnings.push(`Voyage 2.67 State Editor: ${dropped.length} new entr${dropped.length === 1 ? 'y was' : 'ies were'} not added and ${kept.length} update${kept.length === 1 ? ' was' : 's were'} held back, because ${LOCK_MESSAGE}. Everything else in this update pastes normally. The list is under "Needs a new game".`);
+  }
 }
 
 function mergeV38({ save, base, target, files, rules, idFactory, progress = () => {} }, { projection = false, v39 = false } = {}) {

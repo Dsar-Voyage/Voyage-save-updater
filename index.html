@@ -23,10 +23,10 @@
   </section>
   <p class="phone">A computer is needed to copy large saves. On a computer, choosing a JSON file is usually faster than pasting 15–30 MB of text.</p>
   <section aria-labelledby="input-title"><h2 id="input-title"><span class="step">1</span> Open your save</h2>
-    <p>Open <strong>Settings → Creator Tools → State Editor → All Sections</strong> and use Voyage’s <strong>Download JSON</strong> button. This is the reliable way to export your save; copying 15 MB from the editor fails in some browsers. Choose the downloaded file below. You can also paste a small save.</p>
+    <p>Open <strong>Settings → Creator Tools → State Editor</strong> and press the download button at the top of the editor (<strong>Download whole game state JSON</strong>). This is the reliable way to export your save; copying 15 MB from the editor fails in some browsers. Choose the downloaded file below. You can also paste a small save.</p>
     <label for="world">World</label><select id="world" disabled><option>Loading world catalog…</option></select>
     <div id="drop" class="drop"><label for="file">Choose a .json file, or drop one here</label><input type="file" id="file" accept=".json,application/json"><p id="filename"></p></div>
-    <label for="input">Or paste All Sections JSON</label><textarea id="input" rows="6" spellcheck="false" placeholder="Paste the complete JSON object here…"></textarea>
+    <label for="input">Or paste the whole game state JSON</label><textarea id="input" rows="6" spellcheck="false" placeholder="Paste the complete JSON object here…"></textarea>
     <button id="analyze" disabled>Read save and detect release</button>
   </section>
   <div id="activity" role="status" aria-live="polite" hidden><p id="progress-text"></p><progress id="progress" max="1"></progress><button id="cancel" class="secondary">Cancel</button></div>
@@ -42,8 +42,9 @@
     <p id="report-summary"></p><div class="table-wrap"><table><caption>Changes by section</caption><thead><tr><th>Section</th><th>Added</th><th>Updated</th><th>Removed</th><th>Kept</th></tr></thead><tbody id="counts"></tbody></table></div>
     <div id="report-details"></div>
     <label class="check"><input type="checkbox" id="reviewed"> I reviewed the report, including conflicts and anything that needs a new game.</label>
-    <h3>Paste one changed section at a time</h3>
-    <p>In <strong>State Editor</strong>, click the section name in the list, select all in its editor, and paste that section’s JSON. Repeat for each section below. <strong>Drafts stay across sections.</strong> After pasting all sections, choose <strong>Review changes → Save changes</strong> once. In Voyage 2.67 the list groups its sections (Map, Story, Party State…): open a group to find a section by its name. If you can’t find one, paste the whole save into All Sections instead: open All Sections, switch it to the JSON view with the <strong>{ }</strong> button, select all, paste the whole updated save, then <strong>Review changes → Save changes</strong>. (That way was tested in a live 2.67 game.)</p>
+    <h3>Paste one changed file at a time</h3>
+    <p>Since December 15, 2026 (Voyage 2.67.3) the <strong>State Editor</strong> looks like Studio: a file tree grouped into Room Setup, Story, Map, Characters, Items, Mechanics, AI, Audio and Party State. Each row below names the file to open, for example <strong>Mechanics › Advanced › Trigger Writable</strong>. Open it in the tree (or type its last name into <strong>Search files</strong>), switch it to JSON with the <strong>{ }</strong> button, select all and paste. <strong>Drafts stay across files.</strong> After the last one, choose <strong>Review changes → Save changes</strong> once.</p>
+    <p>The editor locks IDs: it refuses a paste that adds or removes an entry or changes a reference, with “IDs cannot be edited”. The updater never does that, so new NPCs, triggers, quests and events from an update are listed under <strong>Needs a new game</strong> instead. Don’t add or remove entries by hand. If a row says it has no file of its own, paste the whole save instead: open <strong>All sections</strong>, switch to JSON, select all, paste the whole updated save, then <strong>Review changes → Save changes</strong>.</p>
     <ul id="section-exports" class="section-exports" aria-label="Changed sections"></ul>
     <details><summary>Whole save file</summary><p id="whole-save-note"></p>
       <div class="actions"><button id="download" disabled>Download whole save JSON</button><button id="copy" class="secondary" disabled>Copy whole save JSON</button></div>

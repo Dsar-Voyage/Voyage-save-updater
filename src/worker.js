@@ -56,11 +56,11 @@ self.onmessage = async ({ data }) => {
         JSON.parse(text);
         output = new TextEncoder().encode(text);
         const sections = [];
-        // The Studio-style editor has no per-collection sections to paste into: offer the whole save only.
-        for (const { name, value } of exportSections(save, result.save, shape)) {
+        // Each changed State Editor file, with the tree path to paste it into (none for Studio-style id-table saves).
+        for (const { name, path, value } of exportSections(save, result.save, shape)) {
           const bytes = new TextEncoder().encode(serialize(value ?? null));
           sectionOutputs.set(name, bytes);
-          sections.push({ name, bytes: bytes.byteLength });
+          sections.push({ name, path, bytes: bytes.byteLength });
         }
         post('report', { report: result.report, sections, preview: text.slice(0, 2000), bytes: output.byteLength });
       } else post('report', { report: result.report, bytes: 0 });

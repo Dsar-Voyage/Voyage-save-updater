@@ -78,7 +78,9 @@ function edit(after) {
   const event = Object.keys(after.narrativeEvents)[0];
   after.narrativeEvents[event].components.Name.name = 'Fixture Event Title';
   const def = Object.keys(after.triggerDefinitions).find(id => after.triggerDefinitions[id].components.TriggerDefinition.script === '');
-  after.triggerDefinitions[def].components.TriggerDefinition.conditions = [{ type: 'read-number', key: 'fixture', operator: 'equals', value: 1 }];
+  // Appended, so the existing references keep their places (the 2.67 State Editor locks them; see locks.js).
+  const td = after.triggerDefinitions[def].components.TriggerDefinition;
+  td.conditions = [...td.conditions, { type: 'read-number', key: 'fixture', operator: 'equals', value: 1 }];
   return { lore, region, event, def };
 }
 
@@ -99,7 +101,7 @@ test('v39 -> v39 release into a v38 save: text, new lore, a new area with its ow
   const event = Object.values(out['entities.narrativeEvents']).find(r => r.components.NarrativeEvent.originId === e.event);
   assert.equal(event.components.NarrativeEvent.title, 'Fixture Event Title');
   const def = out['entities.triggerDefinitions'][e.def].components.TriggerDefinition;
-  assert.equal(def.conditions[0].key, 'fixture'); assert.ok(!('script' in def), 'no empty script from the v39 release');
+  assert.equal(def.conditions.at(-1).key, 'fixture'); assert.ok(!('script' in def), 'no empty script from the v39 release');
   // Only what the release changed: no other record moved, player state untouched.
   const changed = new Set(result.report.changes.map(c => `${c.section}/${c.kind}`));
   assert.deepEqual([...changed].sort(), ['Trigger/updated', 'areas/added', 'narrativeEvents/updated', 'regions/updated', 'triggerDefinitions/updated', 'worldLore/added', 'worldLore/updated']);
@@ -123,7 +125,7 @@ test('v39 -> v39 release into a 39/9 projection save: role fields update, text a
   const notices = result.report.needsNewGame.map(n => `${n.section}/${n.name}`).sort();
   assert.deepEqual(notices, ['areas/New entries', 'narrativeEvents/Names, text and images', 'worldLore/Names, text and images', 'worldLore/New entries']);
   const def = Object.entries(doc.triggerDefinitions).find(([id]) => id === e.def)[1];
-  assert.equal(def.conditions[0].key, 'fixture'); assert.equal(def.script, '');
+  assert.equal(def.conditions.at(-1).key, 'fixture'); assert.equal(def.script, '');
   for (const key of ['chatLog', 'characters', 'premadeCharacters', 'npcs', 'factions']) assert.deepEqual(doc[key], raw[key], key);
   for (const key of ['engineState', 'partyState', 'quests', 'narrativeEvents', 'questTriggers']) assert.deepEqual(doc.parties.party001[key], raw.parties.party001[key], key);
 });

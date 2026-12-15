@@ -83,17 +83,18 @@ function receive({ data }) {
     $('preview').textContent = data.preview || '';
     $('copy').hidden = data.bytes > 5 * 1048576;
     $('whole-save-note').textContent = data.bytes > 5 * 1048576 ?
-      'This is a large save. Paste each changed section separately; pasting All Sections can freeze Voyage for 15 minutes or longer. The whole file is available as a backup.' :
-      'For small saves, you can also copy or download the whole file and paste it into All Sections.';
+      'This is a large save. Paste each changed file separately; pasting the whole save into All sections can freeze Voyage for a long time. The whole file is available as a backup.' :
+      'For small saves, you can also copy or download the whole file and paste it into All sections (JSON view).';
     $('section-exports').replaceChildren(); sectionExports = [];
-    for (const { name, bytes } of data.sections || []) {
+    for (const { name, path, bytes } of data.sections || []) {
       const row = document.createElement('li'), label = document.createElement('span');
-      label.textContent = `${name.replace(/^entities\./, '')} · ${(bytes / 1048576).toFixed(2)} MB`;
+      const where = path || name.replace(/^entities\./, '');
+      label.textContent = `${where} · ${(bytes / 1048576).toFixed(2)} MB${path ? '' : ' (no file of its own in the State Editor: paste the whole save instead)'}`;
       const copy = document.createElement('button'), downloadButton = document.createElement('button');
       copy.textContent = 'Copy'; downloadButton.textContent = 'Download'; downloadButton.className = 'secondary';
       copy.setAttribute('aria-label', `Copy ${name}`); downloadButton.setAttribute('aria-label', `Download ${name}`);
       const section = { name, copy, download: downloadButton };
-      copy.addEventListener('click', () => copyJson(section.blob, `Copied ${name.replace(/^entities\./, '')}. Paste it into that section in the State Editor.`));
+      copy.addEventListener('click', () => copyJson(section.blob, path ? `Copied. In the State Editor, open ${path}, switch to JSON with { }, select all and paste.` : `Copied ${where}.`));
       downloadButton.addEventListener('click', () => {
         if (!section.blob) return;
         download(section.blob, `voyage-${world().id}-${$('target').value}-${name}.json`);
@@ -117,7 +118,7 @@ function receive({ data }) {
 
 function chooseFile(value) {
   if (!value) return;
-  if (!value.name.toLowerCase().endsWith('.json')) { showError('Choose a .json file exported from All Sections.'); return; }
+  if (!value.name.toLowerCase().endsWith('.json')) { showError('Choose the .json file from the State Editor’s Download whole game state JSON button.'); return; }
   file = value; $('filename').textContent = `${value.name} · ${(value.size / 1048576).toFixed(1)} MB`;
   $('input').value = ''; clearOutput(); $('release-panel').hidden = true; updateButtons();
 }
@@ -153,7 +154,7 @@ async function copyJson(value, message) {
     $('export-status').textContent = message;
   } catch { $('export-status').textContent = 'Your browser could not copy this JSON. Download this section and open it in a text editor on a computer to select all and copy.'; }
 }
-$('copy').addEventListener('click', () => copyJson(blob, 'Updated JSON copied. Paste it into All Sections in the State Editor.'));
+$('copy').addEventListener('click', () => copyJson(blob, 'Updated JSON copied. In the State Editor, open All sections, switch to JSON with { }, select all and paste.'));
 try {
   const response = await fetch('catalog.json', { credentials: 'omit', cache: 'no-cache' });
   if (!response.ok) throw new Error('catalog');

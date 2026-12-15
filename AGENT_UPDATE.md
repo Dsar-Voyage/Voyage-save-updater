@@ -30,7 +30,7 @@ The agent runs the same updater as the web page, from the command line, on a sav
 
 Ask them to do this, then wait for them to say it's done:
 
-> In Voyage, open **Settings → Game → Save a Copy**. Then open **Settings → Creator Tools → State Editor → All Sections**, press **Download JSON**, and tell me where the file was saved.
+> In Voyage, open **Settings → Game → Save a Copy**. Then open **Settings → Creator Tools → State Editor**, press the download button at the top (**Download whole game state JSON**), and tell me where the file was saved.
 
 ### 2. Detect the starting release
 
@@ -55,8 +55,8 @@ node tools/update_save.mjs update --world mha --save "/path/to/save.json" --base
 
 The output folder must be new or empty. The tool never changes the input save. It writes:
 
-- `SUMMARY.md`: the sections to paste in order, changes per section, conflicts, what needs a new game, and warnings;
-- `sections/NN_<section>.json`: one file per changed State Editor section, numbered in paste order;
+- `SUMMARY.md`: the State Editor files to paste in order (each with its place in the editor's tree), changes per section, conflicts, what needs a new game, and warnings;
+- `sections/NN_<name>.json`: one file per changed State Editor file, numbered in paste order (a changed party is split into its files: Party State, Story › Quests, Story › Narrative Events, Mechanics › Advanced › Triggers / Trigger Writable / Quest Triggers);
 - `updated_save.json`: the whole updated save, kept for reference (don't paste it whole);
 - `report.json`: the full machine-readable report.
 
@@ -73,17 +73,17 @@ Give them a short version of `SUMMARY.md`:
 
 Ask whether to go ahead.
 
-### 5. Apply the sections
+### 5. Apply the files
 
 Use one of these two ways.
 
-**A. The player pastes (works for everyone).** Give them this list from `SUMMARY.md`. For each section, in order:
+**A. The player pastes (works for everyone).** Give them this list from `SUMMARY.md`. Since Voyage 2.67.3 (December 15, 2026) the State Editor is a Studio-style file tree (Room Setup, Story, Map, Characters, Items, Mechanics, AI, Audio, Party State). For each row, in order:
 
-1. Open the section's file and copy all of its text.
-2. In the State Editor, click the section with that name in the left-hand list.
-3. Click into its editor, select all, and paste.
+1. Open the row's file and copy all of its text.
+2. In the State Editor, open the file named in the row (for example **Mechanics › Advanced › Trigger Writable**) in the left-hand tree, or type its last name into **Search files**.
+3. Switch it to JSON with the **{ }** button, click into the editor, select all, and paste.
 
-Voyage keeps each pasted section as a draft. After the last one, they press **Review changes → Save changes** once.
+Voyage keeps each pasted file as a draft. After the last one, they press **Review changes → Save changes** once.
 
 **B. You paste (if you can control the player's browser).** Work only in the player's own, already signed-in Voyage tab, with that adventure and the State Editor open.
 
@@ -93,9 +93,9 @@ For each file in `sections/`, in order:
    - Windows PowerShell: `Get-Content -Raw -Encoding utf8 <file> | Set-Clipboard`
    - macOS: `pbcopy < <file>`
    - Linux: `xclip -selection clipboard < <file>`
-2. In the State Editor, click the section name in the left-hand list. If the list is hidden, widen the window.
+2. In the State Editor, open the file the row names in the left-hand tree. If the tree is hidden, widen the window. Switch it to JSON with **{ }** (button label "View JSON").
 3. Click into the editor, press Ctrl+A (⌘+A on a Mac), then Ctrl+V (⌘+V).
-4. Check that the **Review changes (N)** count went up.
+4. Check that the footer now says **Unsaved changes**.
 
 If a paste doesn't register, you can set the text from page JavaScript instead. The State Editor uses Monaco:
 
@@ -104,9 +104,9 @@ const ed = monaco.editor.getEditors()[0], m = ed.getModel();
 ed.executeEdits('save-updater', [{ range: m.getFullModelRange(), text: SECTION_TEXT }]);
 ```
 
-Never paste the whole save into **All Sections**. That much text can freeze Voyage's editor.
+Never paste the whole save into **All sections** unless a row says the file has no place of its own. That much text can freeze Voyage's editor. Never add or remove entries by hand: the editor locks IDs and answers "IDs cannot be edited".
 
-When every section is in, tell the player and ask before pressing **Review changes → Save changes**.
+When every file is in, tell the player and ask before pressing **Review changes → Save changes**.
 
 ### 6. Check the result
 

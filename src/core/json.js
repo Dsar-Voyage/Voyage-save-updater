@@ -267,9 +267,9 @@ export function restoreShape(save, shape) {
 }
 export function parseSave(text) {
   const raw = JSON.parse(text.replace(/^\uFEFF/, ''));
-  if (!object(raw)) throw new Error('Paste the All Sections JSON object from the State Editor.');
+  if (!object(raw)) throw new Error('Paste the whole game state JSON object from the State Editor.');
   const { save, shape } = normalizeSave(raw);
-  if (!object(save)) throw new Error('Paste the All Sections JSON object from the State Editor.');
+  if (!object(save)) throw new Error('Paste the whole game state JSON object from the State Editor.');
   saveShape.set(save, shape);
   return save;
 }

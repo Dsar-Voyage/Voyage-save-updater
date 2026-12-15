@@ -20,7 +20,7 @@
   <section id="before" aria-labelledby="before-title"><h2 id="before-title">Before you start</h2>
     <ul>
       <li><strong>Use a computer.</strong> Saves are 15 to 30 MB of text. Phones can’t copy and paste that much.</li>
-      <li><strong>About 15 minutes.</strong> Most of it is pasting sections into Voyage’s State Editor.</li>
+      <li><strong>About 15 minutes.</strong> Most of it is pasting files into Voyage’s State Editor.</li>
       <li><strong>Supported worlds:</strong> MHA: Your Story, Marvel-DC Combined, Astravael: Nexara and Turns Out I Was Reborn into a Fantasy World, on Voyage’s current save format (2.67, live since December 15, 2026) and the earlier v38 format. The updater refuses formats it doesn’t know, so it can’t guess wrong.</li>
     </ul>
   </section>
@@ -30,7 +30,7 @@
       <li><h3>Make a backup</h3>
         <p>In Voyage, open <strong>Settings → Game → Save a Copy</strong>. The copy is your undo button: the updater never touches it, and if anything looks wrong you just keep playing the copy.</p></li>
       <li><h3>Download your save</h3>
-        <p>Open <strong>Settings → Creator Tools → State Editor</strong>, choose <strong>All Sections</strong>, and press Voyage’s <strong>Download JSON</strong> button. You get one <code>.json</code> file with your whole game in it. Downloading is more reliable than copying the text out of the editor.</p></li>
+        <p>Open <strong>Settings → Creator Tools → State Editor</strong> and press the download button at the top of the editor (<strong>Download whole game state JSON</strong>). You get one <code>.json</code> file with your whole game in it. Downloading is more reliable than copying the text out of the editor.</p></li>
       <li><h3>Open the updater and load the file</h3>
         <p>Tick the backup box, choose your world, and choose or drop the file. Then press <strong>Read save and detect release</strong>. The file is read inside your browser tab.</p></li>
       <li><h3>Confirm the release your game started on</h3>
@@ -40,17 +40,17 @@
         <p>The newest release is picked for you. Press <strong>Build update and review changes</strong>. The updater downloads the two releases from the public update repositories on GitHub, checks every file against a fingerprint stored with the updater (so a changed or damaged file is refused), and merges.</p></li>
       <li><h3>Read the report</h3>
         <p>You see what will change, section by section, before anything is written. See <a href="#report">Reading the report</a> below. Tick the box once you have read it.</p></li>
-      <li><h3>Paste each changed section into the State Editor</h3>
-        <p>The updater lists only the sections that actually changed, usually around 15. For each one:</p>
+      <li><h3>Paste each changed file into the State Editor</h3>
+        <p>Since December 15, 2026 the State Editor looks like Studio, with a file tree on the left (Room Setup, Story, Map, Characters, Items, Mechanics, AI, Audio, Party State). The updater lists only the files that actually changed and names where each one is, for example <strong>Characters › NPCs › World NPCs</strong>. For each one:</p>
         <ol class="substeps">
-          <li>Press <strong>Copy</strong> next to the section in the updater.</li>
-          <li>In the State Editor, click the section with that name in the list on the left.</li>
-          <li>Click into its editor, select all (<kbd>Ctrl</kbd>+<kbd>A</kbd>, or <kbd>⌘</kbd>+<kbd>A</kbd> on a Mac) and paste.</li>
+          <li>Press <strong>Copy</strong> next to the file in the updater.</li>
+          <li>In the State Editor, open that file in the tree. Open the groups, or type its last name into <strong>Search files</strong>.</li>
+          <li>Switch it to JSON with the <strong>{ }</strong> button, click into the editor, select all (<kbd>Ctrl</kbd>+<kbd>A</kbd>, or <kbd>⌘</kbd>+<kbd>A</kbd> on a Mac) and paste.</li>
         </ol>
-        <p>Voyage keeps each pasted section as a draft while you move to the next one. If Copy doesn’t work in your browser, use <strong>Download</strong>, open the file and copy its text.</p>
-        <p class="note">Don’t paste the whole save into All Sections. That much text can freeze Voyage’s editor. Section by section always works.</p></li>
+        <p>Voyage keeps each pasted file as a draft while you move to the next one. If Copy doesn’t work in your browser, use <strong>Download</strong>, open the file and copy its text.</p>
+        <p class="note">Don’t add or remove entries by hand, and don’t paste the whole save into All sections unless a file has no place of its own. The editor locks IDs, and that much text can freeze it. File by file always works.</p></li>
       <li><h3>Save once</h3>
-        <p>After the last section, press <strong>Review changes</strong>, then <strong>Save changes</strong>. Voyage checks the whole save. If it accepts, the editor closes.</p></li>
+        <p>After the last file, press <strong>Review changes</strong>, then <strong>Save changes</strong>. Voyage checks the whole save. If it accepts, the editor closes.</p></li>
       <li><h3>Reload and play a turn</h3>
         <p>Reload the game and play one turn. Your story, character and party should be exactly where you left them, now with the new release’s content.</p></li>
     </ol>
@@ -85,6 +85,7 @@
   <section id="new-game" aria-labelledby="new-game-title"><h2 id="new-game-title">What needs a new game</h2>
     <ul>
       <li><strong>New art.</strong> Voyage only lets a save use images uploaded from your own account, so new or changed portraits and scenes are left out. The report says “New art arrives only in a new game”.</li>
+      <li><strong>New entries.</strong> Voyage’s State Editor refuses a save that adds or removes an entry, or points a trigger, NPC or place at a different one (“IDs cannot be edited”). So new NPCs, triggers, quests and events, and changes like that, are listed in the report instead of added.</li>
       <li><strong>Opening changes.</strong> New or changed story starts and opening setup only run when a game begins.</li>
       <li><strong>Story moments you already passed.</strong> A new scene set earlier in the story than where you are won’t replay.</li>
     </ul>
@@ -92,11 +93,12 @@
 
   <section id="trouble" aria-labelledby="trouble-title"><h2 id="trouble-title">If something goes wrong</h2>
     <dl class="terms">
+      <dt>Voyage says “IDs cannot be edited”</dt><dd>The pasted text adds or removes an entry, or changes a reference. Updates from this updater (December 15 or later) never do that; make the update again with the current page and paste the new files. Nothing was saved.</dd>
       <dt>Voyage refuses to save</dt><dd>Nothing was changed. Close the editor without saving, and send the message Voyage showed to Dsar.</dd>
-      <dt>The editor freezes</dt><dd>Reload the page. Paste section by section, not the whole save.</dd>
-      <dt>The editor session expired</dt><dd>Close and reopen the State Editor, then paste the sections again.</dd>
+      <dt>The editor freezes</dt><dd>Reload the page. Paste file by file, not the whole save.</dd>
+      <dt>The editor session expired</dt><dd>Close and reopen the State Editor, then paste the files again.</dd>
       <dt>The updater says the format is unsupported</dt><dd>Your save uses a newer Voyage format the updater hasn’t been tested with yet. Nothing is written. Try again after the next updater release.</dd>
-      <dt>The report lists names, text or new places that “need a new game”</dt><dd>In Voyage 2.67 saves, the names, descriptions and pictures of places, factions, lore, skills and voices are not part of the save the State Editor shows. The updater can’t change them, and it doesn’t add new places or lore. Everything else (characters, triggers, quests, events, items, abilities, traits) is updated. Those other changes arrive when you start a new game.</dd>
+      <dt>The report lists names, text or new places that “need a new game”</dt><dd>In Voyage 2.67 saves, the names, descriptions and pictures of places, factions, lore, skills and voices are not part of the save the State Editor shows. The updater can’t change them. The State Editor also refuses new entries of any kind, so new NPCs, triggers, quests, events, places and lore aren’t added either. Changes to what your save already has (characters, triggers, quests, events, items, abilities, traits) are updated. The rest arrives when you start a new game.</dd>
       <dt>Something feels wrong after the update</dt><dd>Keep playing the backup copy you made in step 1. It wasn’t touched.</dd>
     </dl>
   </section>

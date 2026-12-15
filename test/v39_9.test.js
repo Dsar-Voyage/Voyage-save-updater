@@ -51,13 +51,13 @@ test('39/9 lossless round trip: down-converting and up-converting with no releas
   assert.deepEqual(exportSections(save, result.save, saveShape.get(save)), []);
 });
 
-test('39/9 merge: updates triggers and role fields, adds what the format can hold, keeps player state', async () => {
+test('39/9 merge: updates triggers and role fields, never adds records (State Editor ID lock), keeps player state', async () => {
   const save = load();
   const raw = JSON.parse(TEXT), defId = Object.keys(raw.triggerDefinitions).find(id => raw.triggerDefinitions[id].script === '' &&
     Object.values(raw.parties.party001.triggers).some(t => t.name === raw.triggerDefinitions[id].name));
   const region = Object.keys(raw.regions)[0];
   const result = mergeSave(await job(save, (before, after) => {
-    after.triggerDefinitions[defId].conditions = [{ type: 'read-number', key: 'fixture', operator: 'equals', value: 1 }];
+    after.triggerDefinitions[defId].conditions = [...after.triggerDefinitions[defId].conditions, { type: 'read-number', key: 'fixture', operator: 'equals', value: 1 }];
     after.triggerDefinitions['Fixture: new trigger'] = { name: 'Fixture: new trigger', recurring: true, conditions: [], effects: [] };
     after.regions[region].basicInfo = 'New region text'; after.regions[region].x = 42;
     after.worldLore['Fixture Lore'] = { name: 'Fixture Lore', text: 'New lore' };
@@ -76,15 +76,19 @@ test('39/9 merge: updates triggers and role fields, adds what the format can hol
   for (const [id, event] of Object.entries(P0.narrativeEvents)) assert.deepEqual(P.narrativeEvents[id], event);
   // Definition and its pristine runtime copy updated; definitionId and the empty script kept in place.
   const def = doc.triggerDefinitions[defId];
-  assert.equal(def.conditions[0].key, 'fixture'); assert.deepEqual(Object.keys(def), Object.keys(raw.triggerDefinitions[defId]));
+  assert.equal(def.conditions.at(-1).key, 'fixture'); assert.deepEqual(Object.keys(def), Object.keys(raw.triggerDefinitions[defId]));
   const [runtimeId, runtime] = Object.entries(P.triggers).find(([id]) => P0.triggers[id]?.name === def.name);
-  assert.equal(runtime.conditions[0].key, 'fixture'); assert.equal(runtime.script, '');
+  assert.equal(runtime.conditions.at(-1).key, 'fixture'); assert.equal(runtime.script, '');
   assert.equal(runtime.definitionId, P0.triggers[runtimeId].definitionId); assert.deepEqual(Object.keys(runtime), Object.keys(P0.triggers[runtimeId]));
-  // A new trigger: definition plus a linked runtime copy, in the 2.67 shape.
-  const [newDefId, newDef] = Object.entries(doc.triggerDefinitions).find(([, d]) => d.name === 'Fixture: new trigger');
-  assert.equal(newDef.script, '');
-  const added = Object.values(P.triggers).find(d => d.name === 'Fixture: new trigger');
-  assert.equal(added.definitionId, newDefId); assert.equal(added.script, '');
+  // 2.67 State Editor ID lock: a pasted save may not add records, so the new trigger, NPC, quest and event are not
+  // added; each one is listed under Needs a new game.
+  assert.ok(!Object.values(doc.triggerDefinitions).some(d => d.name === 'Fixture: new trigger'));
+  assert.deepEqual(Object.keys(P.triggers), Object.keys(P0.triggers));
+  for (const name of ['Fixture: new trigger', 'Fixture Hero', 'Fixture Quest']) {
+    assert.ok(result.report.needsNewGame.some(n => n.name === name && /New entry not added/.test(n.message)), name);
+  }
+  assert.ok(result.report.changes.every(c => c.kind !== 'added'), 'no addition is reported as done');
+  assert.ok(result.report.warnings.some(w => /IDs cannot be edited/.test(w)));
   // Region: the role field changed (gridPosition); text that lives outside the save is reported, never written.
   assert.deepEqual(doc.regions[region], { ...raw.regions[region], gridPosition: { ...raw.regions[region].gridPosition, x: 42 } });
   assert.ok(Object.values(doc.regions).every(r => !('name' in r || 'basicInfo' in r || 'realm' in r || 'x' in r)));
@@ -92,21 +96,18 @@ test('39/9 merge: updates triggers and role fields, adds what the format can hol
   // New lore cannot be held by the format: not added, reported.
   assert.equal(Object.keys(doc.worldLore).length, Object.keys(raw.worldLore).length);
   assert.ok(result.report.needsNewGame.some(n => n.section === 'worldLore' && n.name === 'New entries'));
-  // NPC, quest and event additions (records the format holds in full, the event without its title).
-  const npc = Object.values(doc.npcs).find(n => n.name === 'Fixture Hero');
-  assert.equal(npc.basicInfo, 'A new hero.'); assert.equal(npc.status, '');
-  const quest = Object.values(P.quests).find(q => q.name === 'Fixture Quest');
-  assert.equal(quest.definitionId, 'Fixture Quest'); assert.equal(quest.status, 'hidden');
-  const event = Object.values(P.narrativeEvents).find(e => e.originId === 'fixture_event');
-  assert.equal(event.beats, 'Things happen.'); assert.equal(event.status, 'inactive'); assert.ok(!('title' in event));
-  assert.ok(result.report.warnings.some(w => /without a title/.test(w)));
+  for (const key of ['npcs', 'triggerDefinitions', 'traits', 'abilities', 'itemTypes']) assert.deepEqual(Object.keys(doc[key]), Object.keys(raw[key]), key);
+  assert.deepEqual(Object.keys(P.quests), Object.keys(P0.quests)); assert.deepEqual(Object.keys(P.narrativeEvents), Object.keys(P0.narrativeEvents));
+  assert.ok(!result.report.warnings.some(w => /without a title/.test(w)));
   // No record gained a components envelope or an id field.
   for (const [key, value] of Object.entries(doc)) if (SPLIT_SECTIONS[key] || ['npcs', 'triggerDefinitions'].includes(key)) {
     for (const record of Object.values(value)) assert.ok(!('components' in record) && !('id' in record), key);
   }
-  // Sections to paste are the save's own keys.
-  const names = exportSections(save, result.save, saveShape.get(save)).map(s => s.name).sort();
-  assert.deepEqual(names, ['npcs', 'parties', 'regions', 'triggerDefinitions']);
+  // Files to paste follow the 2.67.3 State Editor tree: top-level collections whole, a party split into its files.
+  const files = exportSections(save, result.save, saveShape.get(save));
+  assert.deepEqual(files.map(s => [s.name, s.path]).sort(), [['parties.party001.triggers', 'Mechanics › Advanced › Triggers'],
+    ['regions', 'Map › Regions'], ['triggerDefinitions', 'Mechanics › Advanced › Trigger Definitions']]);
+  assert.deepEqual(files.find(s => s.name === 'parties.party001.triggers').value, doc.parties.party001.triggers);
 });
 
 test('39/9 references: definitions keep quest and event keys, runtime copies use runtime IDs, trait lists keep generated IDs', async () => {
@@ -117,6 +118,10 @@ test('39/9 references: definitions keep quest and event keys, runtime copies use
   const text = JSON.stringify(doc0, null, 2), save = parseSave(text);
   const [questId, quest] = Object.entries(doc0.parties.party001.quests)[0];
   const [eventId, event] = Object.entries(doc0.parties.party001.narrativeEvents)[0];
+  // An existing trigger whose release update appends quest and event conditions (new paths, which the editor accepts).
+  const defId = Object.keys(doc0.triggerDefinitions).find(id => doc0.triggerDefinitions[id].script === '' &&
+    Object.values(doc0.parties.party001.triggers).some(t => t.name === doc0.triggerDefinitions[id].name));
+  const defName = doc0.triggerDefinitions[defId].name;
   const asRelease = list => list.map(v => v === 'qFdkn6Jx' ? 'Fixture Course' : v);
   const category = data => ({ name: 'Path', ...clone(data), traits: asRelease(data.traits),
     subcategories: data.subcategories.map(sub => ({ ...sub, traits: asRelease(sub.traits) })) });
@@ -125,16 +130,16 @@ test('39/9 references: definitions keep quest and event keys, runtime copies use
     after.traitCategories = { Path: { ...category(doc0.traitCategories.Path), maxSelections: 2 } };
     before.quests[quest.definitionId] = after.quests[quest.definitionId] = { name: quest.name, questStatement: quest.questStatement };
     before.narrativeEvents[event.originId] = after.narrativeEvents[event.originId] = { beats: event.beats, targetTurns: event.targetTurns };
-    after.triggerDefinitions['Fixture: references'] = { name: 'Fixture: references', recurring: true, effects: [], conditions: [
+    after.triggerDefinitions[defId].conditions = [...after.triggerDefinitions[defId].conditions,
       { type: 'quest-status', questId: quest.definitionId, operator: 'equals', value: 'accepted' },
-      { type: 'narrative-event-status', eventId: event.originId, operator: 'equals', value: 'stopped' }] };
+      { type: 'narrative-event-status', eventId: event.originId, operator: 'equals', value: 'stopped' }];
   }));
   assert.ok(result.save, result.report.blocked.join('\n'));
   const doc = restoreShape(result.save, saveShape.get(save));
-  const def = Object.values(doc.triggerDefinitions).find(d => d.name === 'Fixture: references');
-  assert.deepEqual([def.conditions[0].questId, def.conditions[1].eventId], [quest.definitionId, event.originId]);
-  const runtime = Object.values(doc.parties.party001.triggers).find(t => t.name === 'Fixture: references');
-  assert.deepEqual([runtime.conditions[0].questId, runtime.conditions[1].eventId], [questId, eventId]);
+  const def = doc.triggerDefinitions[defId];
+  assert.deepEqual([def.conditions.at(-2).questId, def.conditions.at(-1).eventId], [quest.definitionId, event.originId]);
+  const runtime = Object.values(doc.parties.party001.triggers).find(t => t.name === defName);
+  assert.deepEqual([runtime.conditions.at(-2).questId, runtime.conditions.at(-1).eventId], [questId, eventId]);
   // The category update lands; the generated trait ID stays where the save had it.
   assert.equal(doc.traitCategories.Path.maxSelections, 2);
   assert.deepEqual(doc.traitCategories.Path.traits, doc0.traitCategories.Path.traits);

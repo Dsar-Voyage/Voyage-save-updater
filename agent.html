@@ -49,7 +49,7 @@
     <ol class="walk">
       <li><h3>Ask the player to back up and download the save</h3>
         <p>Ask them to do this, then wait for them to say it’s done:</p>
-        <blockquote>In Voyage, open <strong>Settings → Game → Save a Copy</strong>. Then open <strong>Settings → Creator Tools → State Editor → All Sections</strong>, press <strong>Download JSON</strong>, and tell me where the file was saved.</blockquote></li>
+        <blockquote>In Voyage, open <strong>Settings → Game → Save a Copy</strong>. Then open <strong>Settings → Creator Tools → State Editor</strong>, press the download button at the top (<strong>Download whole game state JSON</strong>), and tell me where the file was saved.</blockquote></li>
 
       <li><h3>Detect the starting release</h3>
         <pre>node tools/update_save.mjs detect --world mha --save "/path/to/save.json"</pre>
@@ -65,8 +65,8 @@
         <pre>node tools/update_save.mjs update --world mha --save "/path/to/save.json" --base 11.16 --target latest --out "/path/to/empty/folder"</pre>
         <p>The output folder must be new or empty. The tool never changes the input save. It writes:</p>
         <dl class="terms">
-          <dt><code>SUMMARY.md</code></dt><dd>The sections to paste in order, changes per section, conflicts, what needs a new game, and warnings.</dd>
-          <dt><code>sections/NN_&lt;section&gt;.json</code></dt><dd>One file per changed State Editor section, numbered in paste order.</dd>
+          <dt><code>SUMMARY.md</code></dt><dd>The State Editor files to paste in order, each with its place in the editor’s tree, changes per section, conflicts, what needs a new game, and warnings.</dd>
+          <dt><code>sections/NN_&lt;name&gt;.json</code></dt><dd>One file per changed State Editor file, numbered in paste order. A changed party is split into its files: Party State, Story › Quests, Story › Narrative Events, Mechanics › Advanced › Triggers, Trigger Writable and Quest Triggers.</dd>
           <dt><code>updated_save.json</code></dt><dd>The whole updated save, kept for reference. Don’t paste it whole.</dd>
           <dt><code>report.json</code></dt><dd>The full machine-readable report.</dd>
         </dl>
@@ -82,16 +82,16 @@
         </ul>
         <p>Ask whether to go ahead.</p></li>
 
-      <li><h3>Apply the sections</h3>
+      <li><h3>Apply the files</h3>
         <p>Use one of these two ways.</p>
         <h4>A. The player pastes (works for everyone)</h4>
-        <p>Give them this list from <code>SUMMARY.md</code>. For each section, in order:</p>
+        <p>Give them this list from <code>SUMMARY.md</code>. Since Voyage 2.67.3 (December 15, 2026) the State Editor is a Studio-style file tree (Room Setup, Story, Map, Characters, Items, Mechanics, AI, Audio, Party State). For each row, in order:</p>
         <ol class="substeps">
-          <li>Open the section’s file and copy all of its text.</li>
-          <li>In the State Editor, click the section with that name in the left-hand list.</li>
-          <li>Click into its editor, select all, and paste.</li>
+          <li>Open the row’s file and copy all of its text.</li>
+          <li>In the State Editor, open the file named in the row (for example <strong>Mechanics › Advanced › Trigger Writable</strong>) in the left-hand tree, or type its last name into <strong>Search files</strong>.</li>
+          <li>Switch it to JSON with the <strong>{ }</strong> button, click into the editor, select all, and paste.</li>
         </ol>
-        <p>Voyage keeps each pasted section as a draft. After the last one, they press <strong>Review changes → Save changes</strong> once.</p>
+        <p>Voyage keeps each pasted file as a draft. After the last one, they press <strong>Review changes → Save changes</strong> once.</p>
         <h4>B. You paste (if you can control the player’s browser)</h4>
         <p>Work only in the player’s own, already signed-in Voyage tab, with that adventure and the State Editor open. For each file in <code>sections/</code>, in order:</p>
         <ol class="substeps">
@@ -101,15 +101,15 @@
               <li>macOS: <code>pbcopy &lt; &lt;file&gt;</code></li>
               <li>Linux: <code>xclip -selection clipboard &lt; &lt;file&gt;</code></li>
             </ul></li>
-          <li>In the State Editor, click the section name in the left-hand list. If the list is hidden, widen the window.</li>
+          <li>In the State Editor, open the file the row names in the left-hand tree. If the tree is hidden, widen the window. Switch it to JSON with <strong>{ }</strong> (button label “View JSON”).</li>
           <li>Click into the editor, press <kbd>Ctrl</kbd>+<kbd>A</kbd> (<kbd>⌘</kbd>+<kbd>A</kbd> on a Mac), then <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd>).</li>
-          <li>Check that the <strong>Review changes (N)</strong> count went up.</li>
+          <li>Check that the footer now says <strong>Unsaved changes</strong>.</li>
         </ol>
         <p>If a paste doesn’t register, you can set the text from page JavaScript instead. The State Editor uses Monaco:</p>
         <pre>const ed = monaco.editor.getEditors()[0], m = ed.getModel();
 ed.executeEdits('save-updater', [{ range: m.getFullModelRange(), text: SECTION_TEXT }]);</pre>
-        <p class="note">Never paste the whole save into <strong>All Sections</strong>. That much text can freeze Voyage’s editor.</p>
-        <p>When every section is in, tell the player and ask before pressing <strong>Review changes → Save changes</strong>.</p></li>
+        <p class="note">Never paste the whole save into <strong>All sections</strong> unless a row says the file has no place of its own. That much text can freeze Voyage’s editor. Never add or remove entries by hand: the editor locks IDs and answers “IDs cannot be edited”.</p>
+        <p>When every file is in, tell the player and ask before pressing <strong>Review changes → Save changes</strong>.</p></li>
 
       <li><h3>Check the result</h3>
         <p>If Voyage accepts, the editor closes. Ask the player to reload and play one turn. The story, character and party should be where they left off.</p>

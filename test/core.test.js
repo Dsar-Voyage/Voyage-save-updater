@@ -23,7 +23,7 @@ test('Python hashing separators, Unicode order, lossless numeric forms and round
   const text = '{"entry":{"z":1.0,"a":[1e-07,-0.0,"x\\\"y"]}}';
   assert.equal(sourceValue(text, 'entry'), '{"a": [1e-07, -0.0, "x\\\"y"], "z": 1.0}');
   assert.equal(await hash({ z: 1, a: [1e-7, -0, 'x"y'] }, { '/z': '1.0', '/a/0': '1e-07', '/a/1': '-0.0' }), await sha256(sourceValue(text, 'entry')));
-  assert.throws(() => parseSave('[]'), /All Sections/);
+  assert.throws(() => parseSave('[]'), /whole game state/);
   assert.deepEqual(parseSave('\uFEFF{"a":1}'), { a: 1 });
   assert.equal(serialize({ z: 1, a: 2 }), '{\n  "z": 1,\n  "a": 2\n}');
 });
@@ -33,7 +33,7 @@ test('strict format routing rejects unknown versions/revisions and malformed par
   assert.equal(adapterFor(save).untested, false);
   for (const revision of [3, 4]) assert.equal(adapterFor({ ...save, heroesVersion: 39, compatibilityRevision: revision }).untested, true);
   for (const [version, revision] of [[37, 7], [38, 8], [39, 5], [40, 1]]) assert.throws(() => adapterFor({ ...save, heroesVersion: version, compatibilityRevision: revision }), /Unsupported/);
-  assert.throws(() => adapterFor({ heroesVersion: 38, compatibilityRevision: 7 }), /All Sections/);
+  assert.throws(() => adapterFor({ heroesVersion: 38, compatibilityRevision: 7 }), /whole game state/);
 });
 
 test('three-way authored merge preserves NPC, quest, event, lore and player runtime fields', async () => {

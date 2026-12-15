@@ -39,12 +39,12 @@ export function adapterFor(save) {
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
     const keys = Object.keys(save).filter(k => k.startsWith('entities') || /part/i.test(k)).slice(0, 12);
-    throw new Error('This is not an All Sections save: entities.parties is missing or empty.' +
+    throw new Error('This is not a whole game state save (the State Editor’s Download whole game state JSON): entities.parties is missing or empty.' +
       (keys.length ? ` Entity keys found: ${keys.join(', ')}.` : ` Top-level keys found: ${Object.keys(save).slice(0, 12).join(', ')}.`));
   }
   for (const [id, party] of Object.entries(save['entities.parties'])) {
     if (party?.id !== id || !object(party?.components?.Party) || !object(party.components.Party.triggers)) {
-      throw new Error('A party record is malformed. Export All Sections again.');
+      throw new Error('A party record is malformed. Download the whole game state JSON again.');
     }
   }
   // 39/9 (Voyage 2.67): checked on a real production State Editor save (2026-12-15). merge.js converts it to the v38/7
@@ -60,7 +60,7 @@ export function adapterFor(save) {
     warning: version === 39 ? 'v39 adapter: untested until a real v39 save sample is checked.' : null };
 }
 
-export const V39_9_NOTE = 'Voyage 2.67 save format (v39, revision 9). In this format the State Editor keeps the names, descriptions, secrets and images of places, factions, lore, skills, resources, trait categories and voices outside the save, so release changes to those, and new entries of those kinds, arrive only in a new game. Everything else is updated as usual.';
+export const V39_9_NOTE = 'Voyage 2.67 save format (v39, revision 9). In this format the State Editor keeps the names, descriptions, secrets and images of places, factions, lore, skills, resources, trait categories and voices outside the save, so release changes to those arrive only in a new game. Its State Editor also refuses a pasted save that adds or removes an entry or changes a reference ("IDs cannot be edited"), so new entries of every kind, and updates that change a reference, arrive only in a new game too; each one is listed under Needs a new game. Everything else is updated as usual.';
 
 export function readData(record, type, version = 38) {
   if (!record?.components) return clone(record);

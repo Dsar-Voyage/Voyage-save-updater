@@ -100,11 +100,11 @@ async function update(opts) {
   const sections = exportSections(save, result.save, saveShape.get(save));
   await mkdir(join(out, 'sections'));
   const rows = [];
-  for (const [i, { name, value }] of sections.entries()) {
+  for (const [i, { name, path, value }] of sections.entries()) {
     const body = serialize(value ?? null);
     const file = `${String(i + 1).padStart(2, '0')}_${name}.json`;
     await writeFile(join(out, 'sections', file), body);
-    rows.push(`| ${i + 1} | ${name} | sections/${file} | ${Buffer.byteLength(body).toLocaleString('en-US')} |`);
+    rows.push(`| ${i + 1} | ${path ?? `${name} (no file of its own: paste updated_save.json into All sections instead)`} | sections/${file} | ${Buffer.byteLength(body).toLocaleString('en-US')} |`);
   }
   const counts = Object.entries(report.sections).sort().map(([s, c]) => `| ${s} | ${c.added} | ${c.updated} | ${c.removed} | ${c.kept} |`);
   const list = (items, f) => items.length ? items.map(f).join('\n') : '- none';
@@ -112,11 +112,11 @@ async function update(opts) {
 
 Detected starting release: ${ctx.detection.best.label} (${pct(ctx.detection.best.rate)}, ${ctx.detection.confident ? 'strong' : 'LOW confidence'}). Used: ${opts.base}.
 
-## Paste these ${sections.length} sections, in this order
+## Paste these ${sections.length} files, in this order
 
-In Voyage: Settings -> Creator Tools -> State Editor. For each row, click the section name, select all in its editor, paste the file's whole contents. Drafts stay across sections. After the last one: Review changes -> Save changes, once.
+In Voyage: Settings -> Creator Tools -> State Editor. For each row, open that file in the left-hand tree (open the groups, or type its last name into Search files), switch it to JSON with the { } button, select all, paste the file's whole contents. Drafts stay across files. After the last one: Review changes -> Save changes, once. The editor locks IDs: never add or remove entries by hand ("IDs cannot be edited").
 
-| # | State Editor section | File | Bytes |
+| # | State Editor file | File | Bytes |
 | ---: | --- | --- | ---: |
 ${rows.join('\n')}
 
