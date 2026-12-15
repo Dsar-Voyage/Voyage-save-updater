@@ -1,5 +1,6 @@
 import { clone, hash, own } from './json.js';
 import { logicalSection, TYPES, indexCollection, readData, collection, parties } from './adapters.js';
+import { releaseVersion } from './v39.js';
 
 export const META = new Set(['heroesVersion', 'compatibilityRevision', 'mods']);
 export function manifestIndex(manifest) {
@@ -51,6 +52,13 @@ export function planUpdate(base, target, rules) {
       const path = `sections/${section}.json`;
       requests.set(`${side}:${path}`, { side, path, sha: manifest.sections[section], section: true });
     }
+  }
+  // A v39 release keeps area ownership on the areas (Area.parentLocation), not in the location: a side whose locations
+  // or areas changed also needs its whole areas section to rebuild the v38 Location.areas map (see v39.js downRelease).
+  for (const [side, manifest] of [['base', base], ['target', target]]) {
+    if (!(releaseVersion(manifest) >= 39) || !own(manifest.sections, 'areas')) continue;
+    if (!entries.some(e => ['locations', 'areas'].includes(e.section) && e[side])) continue;
+    requests.set(`${side}:sections/areas.json`, { side, path: 'sections/areas.json', sha: manifest.sections.areas, section: true });
   }
   for (const t of after.values()) if (t.section === 'triggerDefinitions' &&
       rules.loaderTriggers.some(pattern => new RegExp(pattern).test(t.name))) request('target', t);
@@ -107,9 +115,19 @@ export async function detectRelease(save, adapter, releases, manifests, progress
     results.push({ label: release.label, matched, compared, rate: compared ? matched / compared : 0 });
     progress(`Fingerprinting release ${release.label}`, (i + 1) / releases.length);
   }
+  // A release re-read in a newer layout (catalog sameContentAs, e.g. 12.14-v39) holds the same content as its original:
+  // the two are one candidate. Among them the one in the save's own layout version is preferred, then the later one.
+  const release = label => releases.find(r => r.label === label);
+  const group = label => release(label)?.sameContentAs ?? label;
+  const sameLayout = label => release(label)?.heroesVersion === adapter.version ? 1 : 0;
+  for (const result of results) {
+    const same = results.filter(r => r !== result && group(r.label) === group(result.label)).map(r => r.label);
+    if (same.length) result.sameContentAs = same;
+  }
   results.sort((a, b) => b.rate - a.rate || b.compared - a.compared ||
+    (group(a.label) === group(b.label) ? sameLayout(b.label) - sameLayout(a.label) : 0) ||
     releases.findIndex(r => r.label === b.label) - releases.findIndex(r => r.label === a.label));
-  const best = results[0], runner = results[1];
+  const best = results[0], runner = results.find(r => group(r.label) !== group(best.label));
   const confident = best.compared >= 10 && best.rate >= 0.8 && (!runner || best.rate - runner.rate >= 0.015);
   return { best, results, confident, reason: confident ? 'Strong content match.' :
     'Low confidence or several releases match closely. Choose the release your save started on before continuing.' };

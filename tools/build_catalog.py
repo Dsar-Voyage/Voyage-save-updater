@@ -22,8 +22,27 @@ WORLDS = (
 # Releases a public repo holds before the world itself is published. The updater offers a release only once the world
 # is live, so list a label here until Dsar publishes it, then remove it and rebuild. (MHA 12.11 was held here from
 # 2026-12-11; it was never published and 12.14, published 2026-12-14, replaced it in the public repo.)
-NOT_YET_PUBLISHED = {'marvel-dc': {'12.14'}}   # 2026-12-14: committed in the local clone (fa7a9567) but not pushed to
-# GitHub yet, so its pinned raw files would 404 for players; drop this once the MDC repo is pushed and rebuild.
+# (Marvel-DC 12.14 was held here until its public repo was pushed on 2026-12-15.)
+NOT_YET_PUBLISHED = {'nexara': {'12.14'}}  # 2026-12-15: public repo commit ff775ee was pushed early; the world itself was
+# never published (its Updates tab is newest at 12.11). Drop this once Nexara 12.14 is live, then rebuild.
+
+# "<label>-v39" is a release re-read in the Voyage 2.67 (39/9) layout after Voyage converted the world: the same content
+# as <label>. The catalog marks it sameContentAs, so detection treats the two as one release.
+LAYOUT_LABEL = re.compile(r'(\d+\.\d+(?:\.\d+)*)-v(\d+)')
+
+
+def label_key(label):
+    m = LAYOUT_LABEL.fullmatch(label)
+    return (tuple(map(int, (m[1] if m else label).split('.'))), int(m[2]) if m else 0)
+
+# Voyage 2.67 (heroesVersion 39, compatibilityRevision 9) world GETs split places, factions, lore, events, skills,
+# resources, trait categories and voices into a role component plus these shared ones. A v39 release keeps them inside
+# each record's entry (the Isekai split tool, 2026-12-15); they never decide the record's section.
+COMPANIONS = ('Name', 'Description', 'Discovery', 'Secrets', 'SceneImages', 'DetailGeneration', 'Place', 'Transform',
+              'CircleCollider2D', 'PlacePaths', 'FactionPresence', 'NPCLevelRange', 'VisualTags')
+# Release layouts newer than v38 that the updater can read (src/core/v39.js downRelease). Older ones (v37 flat, v38/7)
+# have always been accepted.
+NEWER_FORMATS = {(39, 9)}
 
 
 def git(repo, *args):
@@ -57,7 +76,7 @@ def sections_of(state):
              'TraitCategory': 'traitCategories', 'QuestTrigger': 'questTriggers', 'NarrativeEvent': 'narrativeEvents'}
     result = {k: v for k, v in state.items() if k not in ('entities', 'parties')}
     for key, record in state.get('entities', {}).items():
-        component = next(c for c in record['components'] if c not in ('Template', 'Order', 'Archived'))
+        component = next(c for c in record['components'] if c not in ('Template', 'Order', 'Archived') and c not in COMPANIONS)
         section = types.get(component, component[0].lower() + component[1:] + 's')
         result.setdefault(section, {})[key] = record
     for section, entries in state.get('parties', {}).get('', {}).items():
@@ -79,8 +98,7 @@ def catalog(repos_root):
             manifest = read_at(repo, commit, 'MANIFEST.json')
             candidates.setdefault(manifest['release'], (commit, manifest))
         releases = []
-        labels = sorted((f.name[:-12] for f in (repo / 'releases').glob('*.hashes.json')),
-                        key=lambda s: tuple(map(int, s.split('.'))))
+        labels = sorted((f.name[:-12] for f in (repo / 'releases').glob('*.hashes.json')), key=label_key)
         for label in labels:
             if label in NOT_YET_PUBLISHED.get(wid, ()):
                 continue
@@ -100,15 +118,29 @@ def catalog(repos_root):
                 else:
                     envelope, data = None, value
                 recipes[key] = {'fields': list(data), 'envelope': envelope, 'numbers': number_forms(value)}
+            # The release's layout version, from the split tool's MANIFEST (the updater down-converts v39/9 records).
+            version = (manifest.get('heroesVersion'), manifest.get('compatibilityRevision'))
+            if (version[0] or 0) > 38 and version not in NEWER_FORMATS:
+                raise ValueError(f'{wid} {label}: unsupported release format {version}')
             date = manifest.get('published')
             # A few published manifests left the date blank; release labels provide the intended date.
             if not date:
                 year = git(repo, 'show', '-s', '--format=%cs', commit).strip()[:4]
-                month, day, *_ = label.split('.')
+                month, day, *_ = (LAYOUT_LABEL.fullmatch(label)[1] if LAYOUT_LABEL.fullmatch(label) else label).split('.')
                 date = f'{year}-{int(month):02d}-{int(day):02d}'
-            releases.append({'label': label, 'date': date, 'commit': commit, 'hashesPath': path,
+            releases.append({'label': label, 'date': date, 'commit': commit, 'heroesVersion': version[0],
+                             'compatibilityRevision': version[1], 'hashesPath': path,
                              'hashesSha256': hashlib.sha256(git(repo, 'show', f'{commit}:{path}').encode()).hexdigest(),
                              'triggerRecipes': recipes})
+            same = LAYOUT_LABEL.fullmatch(label)
+            if same:
+                if same[1] not in labels or version[0] != int(same[2]):
+                    raise ValueError(f'{wid} {label}: layout re-read of a missing release or of another version')
+                # Same content check: the same entries in every section and the same trigger definitions.
+                other = read_at(repo, candidates[same[1]][0], f'releases/{same[1]}.hashes.json')
+                if {k: set(v) for k, v in other['entries'].items()} != {k: set(v) for k, v in hashes['entries'].items()}:
+                    raise ValueError(f'{wid} {label}: entries differ from {same[1]}; not a layout re-read')
+                releases[-1]['sameContentAs'] = same[1]
         worlds.append({'id': wid, 'name': name,
                        'rawBaseUrl': f'https://raw.githubusercontent.com/{match[1]}/', 'releases': releases})
     return {'schemaVersion': 1, 'worlds': worlds}

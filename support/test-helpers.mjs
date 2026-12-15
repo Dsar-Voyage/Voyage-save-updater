@@ -8,7 +8,9 @@ const entrySections = new Set([...Object.keys(TYPES), 'aiInstructions', 'charact
 export function fixture(world, label) { return JSON.parse(gunzipSync(readFileSync(new URL(`../test/fixtures/${world}-${label}.json.gz`, import.meta.url)))); }
 export const rulesFor = world => JSON.parse(readFileSync(new URL(`../worlds/${world}.rules.json`, import.meta.url)));
 
-export async function release(sections, label = 'test') {
+// labels: 'name' (default) labels a v39 record by its Name component, as the v39 split tool does; 'role' labels it only
+// from its role component (a v39 lore record then shows its key), the way a split tool unaware of v39 would.
+export async function release(sections, label = 'test', { labels = 'name' } = {}) {
   const manifest = { label, sections: {}, entries: {} }, recipes = {};
   for (const [section, entries] of Object.entries(sections)) {
     manifest.sections[section] = await hash(entries);
@@ -17,7 +19,8 @@ export async function release(sections, label = 'test') {
     let i = 0;
     for (const [key, value] of Object.entries(entries)) {
       const data = readData(value, TYPES[section]);
-      manifest.entries[section][key] = { file: `${i++}.json`, name: data?.name || data?.title || key, sha: await hash(value) };
+      const named = labels === 'name' && typeof value?.components?.Name?.name === 'string' ? value.components.Name.name : undefined;
+      manifest.entries[section][key] = { file: `${i++}.json`, name: named || data?.name || data?.title || key, sha: await hash(value) };
       if (section === 'triggerDefinitions') {
         const envelope = value?.components ? clone(value) : null;
         if (envelope) delete envelope.components.TriggerDefinition;

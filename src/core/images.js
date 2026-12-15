@@ -39,3 +39,33 @@ export function preserveImageLinks(before, after, allowed, kept = () => {}) {
   }
   return after;
 }
+
+// The same stored image is spelled several ways: a full CDN link, or the server's short forms ("uploads/<uid>/<file>",
+// "legacy/uploads/<uid>/<file>", "legacy/<kind>/<file>"). A v39 world read returns full links where the v38 release
+// had short ones (Marvel-DC 12.14 -> 12.14-v39). imageKey gives every spelling of one image the same key.
+export function imageKey(value) {
+  if (typeof value !== 'string') return null;
+  let m = /user_content\/(\d+)\/images\/uploads\/([^/?#\s]+)$/.exec(value) || /^(?:legacy\/)?uploads\/(\d+)\/([^/?#\s]+)$/.exec(value);
+  if (m) return `uploads/${m[1]}/${m[2]}`;
+  m = /generated_content\/\d+\/images\/([a-z_]+)\/([^/?#\s]+)$/.exec(value) || /^legacy\/([a-z_]+)\/([^/?#\s]+)$/.exec(value);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+// target with every image link that names the same image as base at the same place spelled as in base.
+export function alignImageSpelling(base, target) {
+  if (typeof base === 'string' && typeof target === 'string') {
+    const key = imageKey(base);
+    return key && base !== target && key === imageKey(target) ? base : target;
+  }
+  if (Array.isArray(base) && Array.isArray(target)) return target.map((child, i) => alignImageSpelling(base[i], child));
+  if (object(base) && object(target)) {
+    let changed = false;
+    const out = {};
+    for (const [key, child] of Object.entries(target)) {
+      out[key] = key === 'script' ? child : alignImageSpelling(base[key], child);
+      if (out[key] !== child) changed = true;
+    }
+    return changed ? out : target;
+  }
+  return target;
+}

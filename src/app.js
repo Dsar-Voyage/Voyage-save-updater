@@ -31,7 +31,7 @@ function releaseOptions() {
   for (const id of ['base', 'target']) {
     $(id).replaceChildren();
     if (id === 'base') option($(id), 'Choose the release your save started on…', '');
-    for (const r of [...world().releases].reverse()) option($(id), `${r.label} · ${r.date}`, r.label);
+    for (const r of [...world().releases].reverse()) option($(id), `${r.label} · ${r.date}${r.sameContentAs ? ` (same content as ${r.sameContentAs}, Voyage 2.67 layout)` : ''}`, r.label);
   }
 }
 function receive({ data }) {
@@ -48,7 +48,7 @@ function receive({ data }) {
     $('confidence').hidden = detection.confident; $('confidence').textContent = detection.reason;
     $('matches').replaceChildren();
     for (const result of detection.results) {
-      const li = document.createElement('li'); li.textContent = `${result.label}: ${(result.rate * 100).toFixed(1)}% (${result.matched}/${result.compared})`; $('matches').append(li);
+      const li = document.createElement('li'); li.textContent = `${result.label}: ${(result.rate * 100).toFixed(1)}% (${result.matched}/${result.compared})${result.sameContentAs ? ` (same content as ${result.sameContentAs.join(', ')})` : ''}`; $('matches').append(li);
     }
     $('release-panel').hidden = false; setBusy(false); $('release-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } else if (data.type === 'report') {

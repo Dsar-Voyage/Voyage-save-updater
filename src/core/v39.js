@@ -33,6 +33,10 @@ const EXTRA = [['CircleCollider2D', 'radius', 'radius'], ['FactionPresence', 'fa
   ['NPCLevelRange', 'npcLevelRange', null], ['PlacePaths', 'paths', 'placeIds'], ['VisualTags', 'visualTags', 'tags']];
 // v38 fields with no v39 home; never written back.
 const DROP = { Location: ['areas'], Skill: ['startingItems'] };
+// The same, without Location.areas (whose v39 form is Area.parentLocation): a v39 release leaves these as they were.
+export const RETIRED = { Skill: ['startingItems'] };
+// Role fields v39 introduced; a v38 record has no such field.
+export const V39_ONLY = { Location: ['entryAreaId'] };
 // "hidden" is valid only on Location (Discovery.hidden); Region, Realm and Faction reject it.
 const DROP_HIDDEN = new Set(['Realm', 'Region', 'Faction']);
 const HANDLED = new Set(['Name', 'Description', 'Discovery', 'Secrets', 'SceneImages', 'DetailGeneration', 'Transform',
@@ -235,4 +239,101 @@ export function upSave(merged, orig, hints = new Map()) {
     }));
   }
   return out;
+}
+
+// ---- Releases published in the 39/9 layout -------------------------------------------------------------------
+// A world GET at heroesVersion 39 (Voyage 2.67) is split by the public update repos one record per entry file, each
+// record with its v39 components (role + Name, Description, Discovery, ...). The merge compares releases in the v38
+// entity shape, so every v39 record of a release is turned back into its v38 shape here, the same way a save is
+// (downRecord). v38 releases (entity or flat 2.52 records) pass through unchanged, so v38 -> v39 and v39 -> v39 compare
+// field for field. A flat-record release stamped heroesVersion 39 also passes through (its records have no components).
+
+// sections/heroesVersion.json hashes of the split tools (sha256 of the JSON number, as written by every build_release.py).
+const VERSION_SHA = {
+  'aea92132c4cbeb263e6ac2bf6c183b5d81737f179f21efdc5863739672f0f470': 38,
+  '0b918943df0962bc7a1824c0555a389347b4febdc7cf9d1254406d80ce44e3f9': 39,
+};
+// heroesVersion of a release manifest (hashes.json), or undefined when the manifest does not say.
+export function releaseVersion(manifest) {
+  if (Number.isInteger(manifest?.heroesVersion)) return manifest.heroesVersion;
+  return VERSION_SHA[manifest?.sections?.heroesVersion];
+}
+
+// Role-component fields only a v39 record carries; with any v39 shared component they mark a v39 record.
+const V39_ROLE_FIELDS = ['parentRegion', 'parentRealm', 'parentLocation', 'gridPosition'];
+export function isV39Record(record, type) {
+  const c = record?.components;
+  if (!object(c)) return false;
+  if (Object.keys(c).some(k => k === 'Place' || HANDLED.has(k))) return true;
+  return object(c[type]) && V39_ROLE_FIELDS.some(field => field in c[type]);
+}
+
+// Trigger definitions: a v39 world GET has script "" on every definition without one; the v38 releases omit it.
+function withoutEmptyReleaseScript(record) {
+  if (object(record?.components)) return withoutEmptyScript(record, 'TriggerDefinition');
+  if (object(record) && record.script === '') { const { script: _empty, ...rest } = record; return rest; }
+  return record;
+}
+
+const RELEASE_FILE = /^(base|target):(?:entries\/([^/]+)\/[^/]+|sections\/([^/]+)\.json)$/;
+const sectionOf = name => name.replace(/^parties\./, '').replace(/^resources$/, 'resourceSettings');
+
+// files: the fetched release files (`<side>:entries/<section>/<file>` -> {key: record}, `<side>:sections/<s>.json`).
+// Returns { files, base, target } with every v39 record in its v38 shape. base/target are copies of the manifests whose
+// entry names are taken from the converted records where the split labelled a v39 record by its id, and which carry
+// areaOwners (area key -> location key, from v39 Area.parentLocation) for areas whose location entry did not change.
+export function downRelease({ files, base, target }) {
+  const out = { ...files }, owners = { base: new Map(), target: new Map() };
+  for (const side of ['base', 'target']) {
+    const v39 = releaseVersion(side === 'base' ? base : target) >= 39;
+    // Area ownership of this release: every v39 area record available for this side (the whole areas section is
+    // requested for a v39 side whenever its locations or areas change; see planUpdate).
+    const areas = [];
+    for (const [path, value] of Object.entries(files)) {
+      const m = RELEASE_FILE.exec(path);
+      if (m?.[1] === side && sectionOf(m[2] ?? m[3]) === 'areas' && object(value)) areas.push(...Object.entries(value));
+    }
+    const owned = new Map();
+    for (const [key, record] of areas) {
+      const parent = record?.components?.Area?.parentLocation;
+      if (parent === undefined || owners[side].has(key)) continue;
+      owners[side].set(key, parent);
+      if (!owned.has(parent)) owned.set(parent, []);
+      owned.get(parent).push(key);
+    }
+    for (const [path, value] of Object.entries(files)) {
+      const m = RELEASE_FILE.exec(path);
+      if (m?.[1] !== side || !object(value)) continue;
+      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section];
+      if (!type && section !== 'triggerDefinitions') continue;
+      let changed = false;
+      const next = Object.fromEntries(Object.entries(value).map(([key, record]) => {
+        let result = record;
+        if (type && isV39Record(record, type)) result = downRecord({ ...record, id: record.id ?? key }, type, owned);
+        else if (v39 && section === 'triggerDefinitions') result = withoutEmptyReleaseScript(record);
+        if (result !== record) changed = true;
+        return [key, result];
+      }));
+      if (changed) out[path] = next;
+    }
+  }
+  const named = (manifest, side) => {
+    if (!manifest) return manifest;
+    const entries = {};
+    for (const [sourceSection, list] of Object.entries(manifest.entries || {})) {
+      const type = SPLIT_SECTIONS[sectionOf(sourceSection)];
+      entries[sourceSection] = list;
+      if (!type || nameField(type) !== 'name') continue;
+      let copy;
+      for (const [key, descriptor] of Object.entries(list)) {
+        const raw = files[`${side}:entries/${sourceSection}/${descriptor.file}`]?.[key] ?? files[`${side}:sections/${sourceSection}.json`]?.[key];
+        if (!isV39Record(raw, type) || typeof raw.components.Name?.name !== 'string' || raw.components.Name.name === descriptor.name) continue;
+        copy ??= { ...list };
+        copy[key] = { ...descriptor, name: raw.components.Name.name };
+      }
+      if (copy) entries[sourceSection] = copy;
+    }
+    return { ...manifest, entries, areaOwners: owners[side], v39: releaseVersion(manifest) >= 39 };
+  };
+  return { files: out, base: named(base, 'base'), target: named(target, 'target') };
 }

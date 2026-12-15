@@ -6,6 +6,7 @@
 //
 //   node tools/update_save.mjs detect --world <mha|marvel-dc|nexara|isekai> --save <save.json>
 //   node tools/update_save.mjs update --world <id> --save <save.json> --base <release> [--target <release>|latest] --out <folder>
+// Both accept --catalog <file> to read releases from another catalog file instead of catalog.json.
 //
 // "update" writes into --out: sections/NN_<section>.json (one file per changed State Editor
 // section, in paste order), updated_save.json (the whole save), report.json and SUMMARY.md.
@@ -38,7 +39,8 @@ const pct = r => `${(r * 100).toFixed(1)}%`;
 
 async function load(opts) {
   if (!opts.world || !opts.save) fail(USAGE);
-  const catalog = JSON.parse(await readFile(join(ROOT, 'catalog.json'), 'utf8'));
+  // --catalog: another catalog file in the same format (for testing a release before it is in catalog.json).
+  const catalog = JSON.parse(await readFile(opts.catalog ? resolve(opts.catalog) : join(ROOT, 'catalog.json'), 'utf8'));
   const world = catalog.worlds.find(w => w.id === opts.world);
   if (!world) fail(`unknown world "${opts.world}". Supported: ${catalog.worlds.map(w => w.id).join(', ')}`);
   const rules = JSON.parse(await readFile(join(ROOT, 'worlds', `${world.id}.rules.json`), 'utf8'));

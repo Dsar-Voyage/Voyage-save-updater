@@ -2,9 +2,9 @@ import { clone, equal, object, own } from './json.js';
 import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection, areaIdentity, areaOwners } from './adapters.js';
 import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
-import { imageUrls, preserveImageLinks } from './images.js';
+import { imageUrls, preserveImageLinks, alignImageSpelling } from './images.js';
 import { newRecordDefaults } from './defaults.js';
-import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave } from './v39.js';
+import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, RETIRED, V39_ONLY } from './v39.js';
 
 const PARTY_TYPES = { quests: 'Quest', questTriggers: 'QuestTrigger', narrativeEvents: 'NarrativeEvent', arcs: 'Arc', objectives: 'Objective' };
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
@@ -46,6 +46,8 @@ export function mergeFields(base, ours, theirs, { runtime = new Set(), authored 
 // Voyage 2.67 saves (39/9): convert to the v38/7 shape, run the v38 merge, convert back. Records the merge did not
 // change come back exactly as the save had them.
 export function mergeSave(job) {
+  // Releases published in the 39/9 layout are compared in their v38 shape (v39.js downRelease); v38 releases pass through.
+  job = { ...job, ...downRelease(job) };
   const adapter = adapterFor(job.save);
   if (!(adapter.version === 39 && adapter.revision === 9)) return mergeV38(job);
   const hints = nameHints(manifestIndex(job.base), manifestIndex(job.target));
@@ -236,13 +238,21 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
   for (const [key, area] of releaseOwners.base) if (!releaseOwners.target.has(key)) {
     for (const [targetKey, next] of releaseOwners.target) if (next.name === area.name && !releaseOwners.base.has(targetKey)) movedAreas.add(targetKey);
   }
+  const separated = new Set();
   for (const item of plan.entries.filter(i => i.section === 'areas')) {
     const raw = readData(entryValue(files, 'target', item.target) || entryValue(files, 'base', item.base), 'Area');
     const descriptor = item.target || item.base;
     const owner = [...releaseOwners.target.values(), ...releaseOwners.base.values()].find(a => a.key === descriptor.key);
     const saved = [...getIndex('areas')].filter(([, found]) => found.id === descriptor.key || readData(found.record, 'Area', adapter.version).name === item.name);
-    item.ownerName = raw?.parentLocation ? locationName(raw.parentLocation) : owner?.ownerName || (saved.length === 1 ? JSON.parse(saved[0][0])[0] : undefined);
+    // v39 releases name the owner on the area (Area.parentLocation), also when the location entry itself did not change.
+    const releaseParent = target.areaOwners?.get(descriptor.key) ?? base.areaOwners?.get(descriptor.key);
+    item.ownerName = raw?.parentLocation ? locationName(raw.parentLocation) : owner?.ownerName ||
+      (releaseParent !== undefined ? locationName(releaseParent) : undefined) || (saved.length === 1 ? JSON.parse(saved[0][0])[0] : undefined);
     if (!item.ownerName) throw new Error(`Cannot identify owning location for area ${item.name}. This save needs manual review.`);
+    // An area embedded in its location in BASE (flat 2.52 releases) and a record of its own in the target: the embedded
+    // copy is its BASE, and the location does not treat it as removed.
+    const embedded = item.base ? undefined : releaseOwners.base.get(areaIdentity(item.ownerName, item.name));
+    if (object(embedded?.raw) && item.target) { item.rawBase = { name: embedded.key, ...readData(embedded.raw, 'Area') }; separated.add(areaIdentity(item.ownerName, item.name)); }
     nestedAreas.push({ ...item, identity: areaIdentity(item.ownerName, item.name) });
   }
   for (const [key, area] of releaseOwners.target) if (object(area.raw)) {
@@ -266,6 +276,12 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     }
     writeData(record, type, data, adapter);
     completeNew(section, record, sourceKey || name);
+    // v38 ownership lives in Location.areas. A v39 release adds an area without changing its location's entry, so the
+    // owner may not be merged at all: attach the new area here (a location merged later keeps it).
+    if (type === 'Area' && adapter.version !== 39) {
+      const owner = collection(output, 'locations')[reference('locations', ownerName)]?.components?.Location;
+      if (owner) { owner.areas ??= {}; owner.areas[id] ??= true; }
+    }
     if (section === 'quests' && linkQuests) record.components.Quest.definitionId ??= record.components.Quest.originId ?? sourceKey ?? name;
     output[`entities.${section}`] ??= {};
     output[`entities.${section}`][id] = record;
@@ -277,7 +293,7 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     return id;
   };
 
-  function applyEntry(item, rawBase = entryValue(files, 'base', item.base), rawTarget = entryValue(files, 'target', item.target)) {
+  function applyEntry(item, rawBase = item.rawBase ?? entryValue(files, 'base', item.base), rawTarget = entryValue(files, 'target', item.target)) {
     const { section, name } = item, type = TYPES[section];
     if (!type) {
       const current = output[section] || {}, b = rawBase, t = rawTarget;
@@ -290,10 +306,29 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
       return;
     }
     const found = findEntry(section, (item.base || item.target)?.key, name, item.ownerName);
+    const ours0 = () => (found ? readData(found.record, type, adapter.version) : {});
     let b = normalize(rawBase, type, name, item.ownerName, true), t = normalize(rawTarget, type, name, item.ownerName, true);
+    if (b && t) {
+      // The same image spelled another way (short server form vs full link) is not a change.
+      t = alignImageSpelling(b, t);
+      // A v39 release omits an empty faction, path or tag list (no FactionPresence, PlacePaths, VisualTags); v38 wrote [],
+      // and may list the same members in another order. Neither is a change.
+      const empty = v => v === undefined || (Array.isArray(v) && !v.length);
+      const sameMembers = (x, y) => Array.isArray(x) && Array.isArray(y) && equal([...x].map(v => JSON.stringify(v)).sort(), [...y].map(v => JSON.stringify(v)).sort());
+      for (const field of ['factions', 'paths', 'visualTags']) {
+        if (empty(b[field]) && empty(t[field])) { if (b[field] === undefined) delete t[field]; else t[field] = clone(b[field]); }
+        else if (sameMembers(b[field], t[field])) t[field] = clone(b[field]);
+      }
+      // A field new in v39 (Location.entryAreaId) is not added to a save by a release that only changed layout.
+      if (target.v39 && !base.v39) for (const field of V39_ONLY[type] || []) if (!own(b, field) && own(t, field) && !own(ours0(), field)) delete t[field];
+      // Fields with no v39 home (for example Skill.startingItems) are not removed by a v38 -> v39 release.
+      if (target.v39 && !base.v39) for (const field of RETIRED[type] || []) if (own(b, field) && !own(t, field)) t[field] = clone(b[field]);
+    }
     let outsideChanged = false;
     if (projected(type)) for (const field of outsideRole(type)) {
       if (field === 'name') continue; // still used to match records; never written back
+      // Location.areas is the v38 form of area ownership (Area.parentLocation in the save); it stays for the ownership checks.
+      if (field === 'areas' && type === 'Location') continue;
       if (!equal(b?.[field], t?.[field])) outsideChanged = true;
       if (b) delete b[field];
       if (t) delete t[field];
@@ -306,6 +341,7 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
       // Older release files embed Area definitions. Convert them to separate entities and ownership refs.
       const ba = b?.areas, ta = t?.areas;
       for (const area of new Set([...Object.keys(ba || {}), ...Object.keys(ta || {})])) {
+        if (object(ba?.[area]) && !object(ta?.[area]) && separated.has(areaIdentity(name, readData(ba[area], 'Area').name || area))) continue;
         if (object(ba?.[area]) || object(ta?.[area])) applyEntry({ section: 'areas', name: area, ownerName: name },
           object(ba?.[area]) ? { name: area, ...readData(ba[area], 'Area') } : undefined,
           object(ta?.[area]) ? { name: area, ...readData(ta[area], 'Area') } : undefined);
@@ -318,7 +354,8 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     const ours = found ? readData(found.record, type, adapter.version) : undefined;
     // A removed entity follows the existing protection/removal rules. Otherwise keep
     // existing art and omit unapproved new URLs before merging (and reporting conflicts).
-    if (t !== undefined) t = keepArt(section, ours, t);
+    // An image the save already has, spelled another way in the release, keeps the save's spelling.
+    if (t !== undefined) t = keepArt(section, ours, ours === undefined ? t : alignImageSpelling(ours, t));
     if (found && b === undefined && t !== undefined) {
       const authored = value => Object.fromEntries(Object.entries(value).filter(([key]) => !runtimeFields[type]?.has(key)));
       if (equal(authored(ours), authored(t))) return;

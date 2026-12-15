@@ -1,0 +1,2332 @@
+{
+ "_note": "Trimmed, anonymized v39/9 release records and their v38 twin; see test/fixtures/README.md.",
+ "heroesVersion": 39,
+ "compatibilityRevision": 9,
+ "v39": {
+  "realms": {
+   "Japan": {
+    "id": "Japan",
+    "components": {
+     "Realm": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "Japan"
+     },
+     "Description": {
+      "text": "Fixture description 1."
+     },
+     "Place": {},
+     "Discovery": {
+      "initialKnown": true
+     }
+    }
+   }
+  },
+  "regions": {
+   "U.A. Campus": {
+    "id": "U.A. Campus",
+    "components": {
+     "Region": {
+      "gridPosition": {
+       "x": 0,
+       "y": 0
+      },
+      "parentRealm": "Japan"
+     },
+     "Order": {
+      "order": 6
+     },
+     "Name": {
+      "name": "U.A. Campus"
+     },
+     "Description": {
+      "text": "Fixture description 2."
+     },
+     "Place": {},
+     "Discovery": {
+      "initialKnown": true
+     },
+     "Secrets": {
+      "text": "Fixture secret 3."
+     },
+     "SceneImages": {
+      "map": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r1.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "NPCLevelRange": {
+      "min": 1,
+      "max": 40
+     },
+     "FactionPresence": {
+      "factionIds": [
+       "U.A. Faculty and Students"
+      ]
+     }
+    }
+   },
+   "Musutafu": {
+    "id": "Musutafu",
+    "components": {
+     "Region": {
+      "gridPosition": {
+       "x": 0,
+       "y": -1
+      },
+      "parentRealm": "Japan"
+     },
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "Musutafu"
+     },
+     "Description": {
+      "text": "Fixture description 4."
+     },
+     "Place": {},
+     "Discovery": {
+      "initialKnown": true
+     },
+     "Secrets": {
+      "text": "Fixture secret 5."
+     },
+     "SceneImages": {
+      "map": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r2.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "NPCLevelRange": {
+      "min": 1,
+      "max": 25
+     },
+     "FactionPresence": {
+      "factionIds": []
+     }
+    }
+   }
+  },
+  "locations": {
+   "U.A. Academy": {
+    "id": "U.A. Academy",
+    "components": {
+     "Location": {
+      "entryAreaId": "Main Gate",
+      "parentRegion": "U.A. Campus"
+     },
+     "Order": {
+      "order": 0
+     },
+     "Transform": {
+      "position": {
+       "x": -4.4,
+       "y": -18.727
+      }
+     },
+     "Name": {
+      "name": "U.A. Academy"
+     },
+     "Description": {
+      "text": "Fixture description 6."
+     },
+     "Place": {},
+     "Discovery": {
+      "initialKnown": true
+     },
+     "DetailGeneration": {
+      "complexityType": "complex",
+      "detailType": "detailed"
+     },
+     "Secrets": {
+      "text": "Fixture secret 7."
+     },
+     "SceneImages": {
+      "establishingShot": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r3.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "CircleCollider2D": {
+      "radius": 0.42
+     },
+     "FactionPresence": {
+      "factionIds": [
+       "U.A. Faculty and Students"
+      ]
+     }
+    }
+   },
+   "Midoriya Residence": {
+    "id": "Midoriya Residence",
+    "components": {
+     "Location": {
+      "entryAreaId": "Midoriya Living Room",
+      "parentRegion": "Musutafu"
+     },
+     "Order": {
+      "order": 9
+     },
+     "Transform": {
+      "position": {
+       "x": -3.63,
+       "y": 16.462
+      }
+     },
+     "Name": {
+      "name": "Midoriya Residence"
+     },
+     "Description": {
+      "text": "Fixture description 8."
+     },
+     "Place": {},
+     "Discovery": {
+      "initialKnown": true
+     },
+     "DetailGeneration": {
+      "complexityType": "complex",
+      "detailType": "detailed"
+     },
+     "Secrets": {
+      "text": "Fixture secret 9."
+     },
+     "SceneImages": {
+      "establishingShot": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r4.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "CircleCollider2D": {
+      "radius": 1
+     }
+    }
+   }
+  },
+  "areas": {
+   "Main Gate": {
+    "id": "Main Gate",
+    "components": {
+     "Area": {
+      "parentLocation": "U.A. Academy"
+     },
+     "Name": {
+      "name": "Main Gate"
+     },
+     "Description": {
+      "text": "Fixture description 10."
+     },
+     "Place": {},
+     "SceneImages": {
+      "establishingShot": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r5.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "PlacePaths": {
+      "placeIds": []
+     }
+    }
+   },
+   "Management Course Classrooms": {
+    "id": "Management Course Classrooms",
+    "components": {
+     "Area": {
+      "parentLocation": "U.A. Academy"
+     },
+     "Name": {
+      "name": "Management Course Classrooms"
+     },
+     "Description": {
+      "text": "Fixture description 11."
+     },
+     "Place": {},
+     "SceneImages": {
+      "establishingShot": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r6.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "PlacePaths": {
+      "placeIds": []
+     }
+    }
+   },
+   "Lunch Rush's Cafeteria": {
+    "id": "Lunch Rush's Cafeteria",
+    "components": {
+     "Area": {
+      "parentLocation": "U.A. Academy"
+     },
+     "Name": {
+      "name": "Lunch Rush's Cafeteria"
+     },
+     "Description": {
+      "text": "Fixture description 12."
+     },
+     "Place": {},
+     "SceneImages": {
+      "establishingShot": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r7.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "PlacePaths": {
+      "placeIds": []
+     }
+    }
+   },
+   "Dorm Rooms": {
+    "id": "Dorm Rooms",
+    "components": {
+     "Area": {
+      "parentLocation": "U.A. Academy"
+     },
+     "Name": {
+      "name": "Dorm Rooms"
+     },
+     "Description": {
+      "text": "Fixture description 13."
+     },
+     "Place": {},
+     "SceneImages": {
+      "establishingShot": {
+       "imageUrl": "https://images.aidungeon.com/fixture/r8.png",
+       "crop": {
+        "focus": {
+         "x": 50,
+         "y": 50
+        },
+        "zoom": 100
+       }
+      }
+     },
+     "PlacePaths": {
+      "placeIds": []
+     }
+    }
+   }
+  },
+  "factions": {
+   "U.A. Faculty and Students": {
+    "id": "U.A. Faculty and Students",
+    "components": {
+     "Faction": {
+      "factionType": "major"
+     },
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "U.A. Faculty and Students"
+     },
+     "Description": {
+      "text": "Fixture description 14."
+     },
+     "Discovery": {
+      "initialKnown": true
+     },
+     "Secrets": {
+      "text": "Fixture secret 15."
+     }
+    }
+   },
+   "Hero Public Safety Commission": {
+    "id": "Hero Public Safety Commission",
+    "components": {
+     "Faction": {
+      "factionType": "major"
+     },
+     "Order": {
+      "order": 1
+     },
+     "Name": {
+      "name": "Hero Public Safety Commission"
+     },
+     "Description": {
+      "text": "Fixture description 16."
+     },
+     "Discovery": {
+      "initialKnown": true
+     },
+     "Secrets": {
+      "text": "Fixture secret 17."
+     }
+    }
+   }
+  },
+  "worldLore": {
+   "The Age of Quirks": {
+    "id": "The Age of Quirks",
+    "components": {
+     "WorldLore": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "The Age of Quirks"
+     },
+     "Description": {
+      "text": "Fixture description 18."
+     }
+    }
+   },
+   "Quirk Genetics and Inheritance": {
+    "id": "Quirk Genetics and Inheritance",
+    "components": {
+     "WorldLore": {},
+     "Order": {
+      "order": 1
+     },
+     "Name": {
+      "name": "Quirk Genetics and Inheritance"
+     },
+     "Description": {
+      "text": "Fixture description 19."
+     }
+    }
+   }
+  },
+  "skills": {
+   "Athletics": {
+    "id": "Athletics",
+    "components": {
+     "Skill": {
+      "attribute": "power",
+      "type": "utility"
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "Athletics"
+     },
+     "Description": {
+      "text": "Fixture description 20."
+     }
+    }
+   },
+   "Climbing": {
+    "id": "Climbing",
+    "components": {
+     "Skill": {
+      "attribute": "power",
+      "type": "utility"
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     },
+     "Name": {
+      "name": "Climbing"
+     },
+     "Description": {
+      "text": "Fixture description 21."
+     }
+    }
+   }
+  },
+  "resourceSettings": {
+   "health": {
+    "id": "health",
+    "components": {
+     "Resource": {
+      "initialValue": 200,
+      "maxValue": 200,
+      "rechargeRate": 0,
+      "restRechargeMultiplier": 0.25,
+      "color": "#ef4444",
+      "gainPerLevel": 20,
+      "isHealth": true,
+      "usageInstructions": "Fixture text 3r."
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "health"
+     }
+    }
+   },
+   "stamina": {
+    "id": "stamina",
+    "components": {
+     "Resource": {
+      "initialValue": 150,
+      "maxValue": 150,
+      "rechargeRate": 8,
+      "restRechargeMultiplier": 1,
+      "color": "#22c55e",
+      "gainPerLevel": 5,
+      "usageInstructions": "Fixture text 3s."
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     },
+     "Name": {
+      "name": "stamina"
+     }
+    }
+   },
+   "Quirk Strain": {
+    "id": "Quirk Strain",
+    "components": {
+     "Resource": {
+      "initialValue": 0,
+      "maxValue": 100,
+      "rechargeRate": -4,
+      "restRechargeMultiplier": 0,
+      "color": "#f97316",
+      "gainPerLevel": 10,
+      "usageInstructions": "Fixture text 3t."
+     },
+     "Template": {},
+     "Order": {
+      "order": 2
+     },
+     "Name": {
+      "name": "Quirk Strain"
+     }
+    }
+   }
+  },
+  "traitCategories": {
+   "Path": {
+    "id": "Path",
+    "components": {
+     "TraitCategory": {
+      "maxSelections": 1,
+      "traits": [
+       "U.A. Hero Course (Class 1-A)",
+       "U.A. Hero Course (Class 1-B)",
+       "U.A. General Studies",
+       "U.A. Support Course",
+       "U.A. Management Course",
+       "qFdkn6Jx",
+       "Licensed Pro Hero",
+       "Licensed Sidekick",
+       "League of Villains Recruit",
+       "Independent Villain",
+       "Vigilante",
+       "Civilian Life"
+      ],
+      "subcategories": [
+       {
+        "name": "U.A. students",
+        "description": "🎓 U.A. Academy: its students and its teachers.",
+        "traits": [
+         "U.A. Hero Course (Class 1-A)",
+         "U.A. Hero Course (Class 1-B)",
+         "U.A. General Studies",
+         "U.A. Support Course",
+         "U.A. Management Course",
+         "qFdkn6Jx"
+        ]
+       },
+       {
+        "name": "Working heroes",
+        "description": "🦸 Licensed pros working the streets.",
+        "traits": [
+         "Licensed Pro Hero",
+         "Licensed Sidekick"
+        ]
+       },
+       {
+        "name": "Villains",
+        "description": "🦹 The other side.",
+        "traits": [
+         "League of Villains Recruit",
+         "Independent Villain"
+        ]
+       },
+       {
+        "name": "Outside the system",
+        "description": "🌆 No license, no academy.",
+        "traits": [
+         "Vigilante",
+         "Civilian Life"
+        ]
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "Path"
+     },
+     "Description": {
+      "text": "Fixture description 22."
+     }
+    }
+   },
+   "H677MQ-u": {
+    "id": "H677MQ-u",
+    "components": {
+     "TraitCategory": {
+      "maxSelections": 1,
+      "traits": [
+       "One For All Quirk"
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 0.5
+     },
+     "Name": {
+      "name": "One For All Successor"
+     },
+     "Description": {
+      "text": "Fixture description 23."
+     }
+    }
+   }
+  },
+  "worldVoices": {
+   "new-voice-1": {
+    "id": "new-voice-1",
+    "components": {
+     "WorldVoice": {
+      "voiceTag": "Male Voice actor - Anime Dub",
+      "effects": {
+       "pitch": {
+        "enabled": true,
+        "semitones": 0
+       },
+       "reverb": {
+        "enabled": false,
+        "space": "room",
+        "mix": 0.47
+       },
+       "echo": {
+        "enabled": false,
+        "delayMs": 260,
+        "feedback": 0.35,
+        "mix": 0.3
+       },
+       "eq": {
+        "enabled": false,
+        "highPass": {
+         "enabled": false,
+         "frequency": 80
+        },
+        "lowShelf": {
+         "enabled": false,
+         "frequency": 150,
+         "gainDb": 0
+        },
+        "bell1": {
+         "enabled": false,
+         "frequency": 500,
+         "gainDb": 0,
+         "q": 1
+        },
+        "bell2": {
+         "enabled": false,
+         "frequency": 3000,
+         "gainDb": 0,
+         "q": 1
+        },
+        "highShelf": {
+         "enabled": false,
+         "frequency": 8000,
+         "gainDb": 0
+        },
+        "lowPass": {
+         "enabled": false,
+         "frequency": 12000
+        }
+       },
+       "distortion": {
+        "enabled": false,
+        "drive": 0.4
+       },
+       "output": {
+        "enabled": false,
+        "gainDb": 0,
+        "compressor": true
+       }
+      },
+      "instructions": "Anime voice actor from MHA, English Dub anime"
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": ""
+     }
+    }
+   },
+   "mha_hitoshi_shinso": {
+    "id": "mha_hitoshi_shinso",
+    "components": {
+     "WorldVoice": {
+      "voiceTag": "male laconic calm",
+      "instructions": "Fixture text 4h.",
+      "speed": 0.92,
+      "exposeInCharacterCreation": false,
+      "effects": {
+       "pitch": {
+        "enabled": true,
+        "semitones": -1
+       }
+      }
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     },
+     "Name": {
+      "name": "Hitoshi Shinso"
+     }
+    }
+   }
+  },
+  "npcs": {
+   "Izuku Midoriya": {
+    "id": "Izuku Midoriya",
+    "components": {
+     "NPC": {
+      "name": "Izuku Midoriya",
+      "type": "Hero Course Student",
+      "gender": "male",
+      "faction": "U.A. Faculty and Students",
+      "tier": "elite",
+      "voiceTag": "male grounded conversational",
+      "basicInfo": "Fixture text 2a.",
+      "hiddenInfo": "Fixture text 2b.",
+      "personality": [
+       "Fixture text 2c.",
+       "Fixture text 2d.",
+       "Fixture text 2e.",
+       "Fixture text 2f.",
+       "Fixture text 2g.",
+       "Fixture text 2h.",
+       "Fixture text 2i.",
+       "Fixture text 2j."
+      ],
+      "abilities": [
+       "Fixture text 2k.",
+       "Fixture text 2l.",
+       "Fixture text 2m.",
+       "Fixture text 2n.",
+       "Fixture text 2o.",
+       "Fixture text 2p."
+      ],
+      "visualDescription": "",
+      "detailType": "detailed",
+      "properName": "Izuku Midoriya",
+      "portraitUrl": "https://images.aidungeon.com/fixture/2q.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100,
+      "worldVoiceId": "mha_izuku_midoriya",
+      "portraits": {
+       "uniform": "https://images.aidungeon.com/fixture/2r.png",
+       "costume": "https://images.aidungeon.com/fixture/2s.png",
+       "casual": "https://images.aidungeon.com/fixture/2t.png",
+       "gym": "https://images.aidungeon.com/fixture/2u.png",
+       "winter": "https://images.aidungeon.com/fixture/2v.png",
+       "early costume": "https://images.aidungeon.com/fixture/2w.png",
+       "usj costume": "https://images.aidungeon.com/fixture/2x.png"
+      },
+      "initialKnown": true,
+      "additionalFields": {
+       "order": 0
+      }
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Izuku Midoriya (Sports Festival)": {
+    "id": "Izuku Midoriya (Sports Festival)",
+    "components": {
+     "NPC": {
+      "name": "Izuku Midoriya",
+      "type": "Hero Course Student",
+      "gender": "male",
+      "faction": "U.A. Faculty and Students",
+      "tier": "elite",
+      "voiceTag": "male grounded conversational",
+      "basicInfo": "Fixture text 2y.",
+      "hiddenInfo": "Fixture text 2z.",
+      "personality": [
+       "Fixture text 30.",
+       "Fixture text 31.",
+       "Fixture text 32.",
+       "Fixture text 33.",
+       "Fixture text 34.",
+       "Fixture text 35.",
+       "Fixture text 36."
+      ],
+      "abilities": [
+       "Fixture text 37.",
+       "Fixture text 38.",
+       "Fixture text 39.",
+       "Fixture text 3a.",
+       "Fixture text 3b.",
+       "Fixture text 3c."
+      ],
+      "visualDescription": "",
+      "detailType": "detailed",
+      "properName": "Izuku Midoriya",
+      "portraitUrl": "https://images.aidungeon.com/fixture/3d.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100,
+      "worldVoiceId": "mha_izuku_midoriya",
+      "portraits": {
+       "uniform": "https://images.aidungeon.com/fixture/3e.png",
+       "costume": "https://images.aidungeon.com/fixture/3f.png",
+       "casual": "https://images.aidungeon.com/fixture/3g.png",
+       "gym": "https://images.aidungeon.com/fixture/3h.png",
+       "winter": "https://images.aidungeon.com/fixture/3i.png",
+       "early costume": "https://images.aidungeon.com/fixture/3j.png",
+       "usj costume": "https://images.aidungeon.com/fixture/3k.png"
+      },
+      "initialKnown": false,
+      "additionalFields": {
+       "order": 1
+      }
+     },
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "itemTypes": {
+   "Yen": {
+    "id": "Yen",
+    "components": {
+     "ItemDefinition": {
+      "name": "Yen",
+      "category": "Currency",
+      "bonuses": [],
+      "description": "Fixture text 3l.",
+      "imageUrl": "https://images.aidungeon.com/fixture/3m.png",
+      "imageFocusX": 50,
+      "imageFocusY": 50,
+      "imageZoom": 100,
+      "imageUrlSource": "initialGameState"
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "U.A. school uniform": {
+    "id": "U.A. school uniform",
+    "components": {
+     "ItemDefinition": {
+      "name": "U.A. school uniform",
+      "category": "Armor",
+      "slot": "Outfit",
+      "bonuses": [],
+      "description": "Fixture text 3n.",
+      "imageUrl": "https://images.aidungeon.com/fixture/3o.png",
+      "imageFocusX": 50,
+      "imageFocusY": 50,
+      "imageZoom": 100,
+      "tier": "artisan",
+      "imageUrlSource": "initialGameState"
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "npcTypes": {
+   "Hero Course Student": {
+    "id": "Hero Course Student",
+    "components": {
+     "NPCType": {
+      "name": "Hero Course Student",
+      "vulnerabilities": [],
+      "resistances": [],
+      "immunities": [],
+      "description": "Fixture text 3p."
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "General Studies Student": {
+    "id": "General Studies Student",
+    "components": {
+     "NPCType": {
+      "name": "General Studies Student",
+      "vulnerabilities": [],
+      "resistances": [],
+      "immunities": [],
+      "description": "Fixture text 3q."
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "triggerDefinitions": {
+   "XnQrkexa": {
+    "id": "XnQrkexa",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Day Plan: day 3 [random]",
+      "recurring": true,
+      "conditions": [
+       {
+        "type": "read-number",
+        "key": "currentDay",
+        "operator": "equals",
+        "value": 3
+       },
+       {
+        "type": "read-number",
+        "key": "btMode",
+        "operator": "equals",
+        "value": 0
+       }
+      ],
+      "effects": [],
+      "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()"
+     },
+     "Template": {},
+     "Order": {
+      "order": -1
+     }
+    }
+   },
+   "Clock: native sync": {
+    "id": "Clock: native sync",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Clock: native sync",
+      "recurring": true,
+      "effects": [],
+      "script": "Fixture text 4e.",
+      "conditions": [
+       {
+        "type": "action-text",
+        "operator": "regex",
+        "value": ".*"
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Resources: stamina floor": {
+    "id": "Resources: stamina floor",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Resources: stamina floor",
+      "recurring": true,
+      "conditions": [
+       {
+        "type": "player-resource",
+        "resource": "stamina",
+        "operator": "lessThan",
+        "value": 0
+       }
+      ],
+      "effects": [
+       {
+        "type": "player-resource",
+        "resource": "stamina",
+        "operator": "set",
+        "value": 0
+       }
+      ],
+      "script": ""
+     },
+     "Template": {},
+     "Order": {
+      "order": 24
+     }
+    }
+   },
+   "Campus: off for the war": {
+    "id": "Campus: off for the war",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Campus: off for the war",
+      "recurring": false,
+      "conditions": [
+       {
+        "type": "read-boolean",
+        "key": "done_leave_for_troy",
+        "operator": "equals",
+        "value": true
+       },
+       {
+        "type": "read-boolean",
+        "key": "done_hospital_after_victory",
+        "operator": "equals",
+        "value": false
+       }
+      ],
+      "effects": [
+       {
+        "type": "write-boolean",
+        "key": "campusOff",
+        "operator": "set",
+        "value": true
+       }
+      ],
+      "script": ""
+     },
+     "Template": {},
+     "Order": {
+      "order": 25
+     }
+    }
+   },
+   "Campus: back after the war": {
+    "id": "Campus: back after the war",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Campus: back after the war",
+      "recurring": false,
+      "conditions": [
+       {
+        "type": "read-boolean",
+        "key": "done_hospital_after_victory",
+        "operator": "equals",
+        "value": true
+       },
+       {
+        "type": "read-boolean",
+        "key": "done_embers_through_graduation",
+        "operator": "equals",
+        "value": false
+       }
+      ],
+      "effects": [
+       {
+        "type": "write-boolean",
+        "key": "campusOff",
+        "operator": "set",
+        "value": false
+       }
+      ],
+      "script": ""
+     },
+     "Template": {},
+     "Order": {
+      "order": 26
+     }
+    }
+   },
+   "Campus: off after graduation": {
+    "id": "Campus: off after graduation",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Campus: off after graduation",
+      "recurring": false,
+      "conditions": [
+       {
+        "type": "read-boolean",
+        "key": "done_embers_through_graduation",
+        "operator": "equals",
+        "value": true
+       }
+      ],
+      "effects": [
+       {
+        "type": "write-boolean",
+        "key": "campusOff",
+        "operator": "set",
+        "value": true
+       }
+      ],
+      "script": ""
+     },
+     "Template": {},
+     "Order": {
+      "order": 27
+     }
+    }
+   },
+   "Travel: named shop": {
+    "id": "Travel: named shop",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Travel: named shop",
+      "recurring": true,
+      "effects": [],
+      "conditions": [
+       {
+        "type": "action-text",
+        "operator": "regex",
+        "value": "Fixture text 4f."
+       },
+       {
+        "type": "action-text",
+        "operator": "regex",
+        "value": "Fixture text 4g."
+       }
+      ],
+      "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()"
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "quests": {
+   "The First-Day Quirk Assessment": {
+    "id": "The First-Day Quirk Assessment",
+    "components": {
+     "Quest": {
+      "name": "The First-Day Quirk Assessment",
+      "questSource": "Shota Aizawa",
+      "questStatement": "Fixture text 1m.",
+      "mainObjective": "Fixture text 1n.",
+      "completionCondition": {
+       "type": "story",
+       "query": "Fixture text 1o."
+      },
+      "detailType": "detailed",
+      "questLocation": "U.A. Academy",
+      "questDesignBrief": "Fixture text 1p.",
+      "conclusive": false,
+      "acceptedTick": 2,
+      "questStepPhase": "completeObjectives",
+      "hasVisitedLocation": true,
+      "hasVisitedStartingArea": true,
+      "objectiveCompleted": false
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Vlad King's Orientation Drills": {
+    "id": "Vlad King's Orientation Drills",
+    "components": {
+     "Quest": {
+      "name": "Vlad King's Orientation Drills",
+      "questSource": "Vlad King",
+      "questStatement": "Fixture text 1q.",
+      "mainObjective": "Fixture text 1r.",
+      "completionCondition": {
+       "type": "story",
+       "query": "Fixture text 1s."
+      },
+      "detailType": "detailed",
+      "questLocation": "Gym Gamma",
+      "questDesignBrief": "Fixture text 1t.",
+      "conclusive": false
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "narrativeEvents": {
+   "media_break_in": {
+    "id": "media_break_in",
+    "components": {
+     "NarrativeEvent": {
+      "beats": "Fixture text 1w.",
+      "targetTurns": 15,
+      "onCompleteEffects": [
+       {
+        "type": "write-boolean",
+        "key": "done_media_break_in",
+        "operator": "set",
+        "value": true
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     },
+     "Name": {
+      "name": "The Media Break-In"
+     }
+    }
+   },
+   "usj_attack": {
+    "id": "usj_attack",
+    "components": {
+     "NarrativeEvent": {
+      "beats": "Fixture text 1x.",
+      "targetTurns": 45,
+      "onCompleteEffects": [
+       {
+        "type": "write-boolean",
+        "key": "done_usj_attack",
+        "operator": "set",
+        "value": true
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     },
+     "Name": {
+      "name": "The USJ Attack"
+     }
+    }
+   }
+  }
+ },
+ "v38": {
+  "realms": {
+   "Japan": {
+    "id": "Japan",
+    "components": {
+     "Realm": {
+      "name": "Japan",
+      "basicInfo": "Fixture description 1.",
+      "initialKnown": true
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   }
+  },
+  "regions": {
+   "U.A. Campus": {
+    "id": "U.A. Campus",
+    "components": {
+     "Region": {
+      "name": "U.A. Campus",
+      "basicInfo": "Fixture description 2.",
+      "hiddenInfo": "Fixture secret 3.",
+      "initialKnown": true,
+      "images": {
+       "map": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r1.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "factions": [
+       "U.A. Faculty and Students"
+      ],
+      "npcLevelRange": {
+       "min": 1,
+       "max": 40
+      },
+      "x": 0,
+      "y": 0,
+      "realm": "Japan"
+     },
+     "Order": {
+      "order": 6
+     }
+    }
+   },
+   "Musutafu": {
+    "id": "Musutafu",
+    "components": {
+     "Region": {
+      "name": "Musutafu",
+      "basicInfo": "Fixture description 4.",
+      "hiddenInfo": "Fixture secret 5.",
+      "initialKnown": true,
+      "images": {
+       "map": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r2.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "factions": [],
+      "npcLevelRange": {
+       "min": 1,
+       "max": 25
+      },
+      "x": 0,
+      "y": -1,
+      "realm": "Japan"
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   }
+  },
+  "locations": {
+   "U.A. Academy": {
+    "id": "U.A. Academy",
+    "components": {
+     "Location": {
+      "entryAreaId": "Main Gate",
+      "name": "U.A. Academy",
+      "basicInfo": "Fixture description 6.",
+      "hiddenInfo": "Fixture secret 7.",
+      "initialKnown": true,
+      "images": {
+       "establishingShot": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r3.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "complexityType": "complex",
+      "detailType": "detailed",
+      "x": -4.4,
+      "y": -18.727,
+      "radius": 0.42,
+      "factions": [
+       "U.A. Faculty and Students"
+      ],
+      "region": "U.A. Campus",
+      "areas": {
+       "Main Gate": true,
+       "Management Course Classrooms": true,
+       "Lunch Rush's Cafeteria": true,
+       "Dorm Rooms": true
+      }
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Midoriya Residence": {
+    "id": "Midoriya Residence",
+    "components": {
+     "Location": {
+      "entryAreaId": "Midoriya Living Room",
+      "name": "Midoriya Residence",
+      "basicInfo": "Fixture description 8.",
+      "hiddenInfo": "Fixture secret 9.",
+      "initialKnown": true,
+      "images": {
+       "establishingShot": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r4.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "complexityType": "complex",
+      "detailType": "detailed",
+      "x": -3.63,
+      "y": 16.462,
+      "radius": 1,
+      "region": "Musutafu",
+      "areas": {}
+     },
+     "Order": {
+      "order": 9
+     }
+    }
+   }
+  },
+  "areas": {
+   "Main Gate": {
+    "id": "Main Gate",
+    "components": {
+     "Area": {
+      "name": "Main Gate",
+      "description": "Fixture description 10.",
+      "images": {
+       "establishingShot": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r5.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "paths": []
+     }
+    }
+   },
+   "Management Course Classrooms": {
+    "id": "Management Course Classrooms",
+    "components": {
+     "Area": {
+      "name": "Management Course Classrooms",
+      "description": "Fixture description 11.",
+      "images": {
+       "establishingShot": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r6.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "paths": []
+     }
+    }
+   },
+   "Lunch Rush's Cafeteria": {
+    "id": "Lunch Rush's Cafeteria",
+    "components": {
+     "Area": {
+      "name": "Lunch Rush's Cafeteria",
+      "description": "Fixture description 12.",
+      "images": {
+       "establishingShot": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r7.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "paths": []
+     }
+    }
+   },
+   "Dorm Rooms": {
+    "id": "Dorm Rooms",
+    "components": {
+     "Area": {
+      "name": "Dorm Rooms",
+      "description": "Fixture description 13.",
+      "images": {
+       "establishingShot": {
+        "imageUrl": "https://images.aidungeon.com/fixture/r8.png",
+        "crop": {
+         "focus": {
+          "x": 50,
+          "y": 50
+         },
+         "zoom": 100
+        }
+       }
+      },
+      "paths": []
+     }
+    }
+   }
+  },
+  "factions": {
+   "U.A. Faculty and Students": {
+    "id": "U.A. Faculty and Students",
+    "components": {
+     "Faction": {
+      "factionType": "major",
+      "name": "U.A. Faculty and Students",
+      "basicInfo": "Fixture description 14.",
+      "hiddenInfo": "Fixture secret 15.",
+      "initialKnown": true
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Hero Public Safety Commission": {
+    "id": "Hero Public Safety Commission",
+    "components": {
+     "Faction": {
+      "factionType": "major",
+      "name": "Hero Public Safety Commission",
+      "basicInfo": "Fixture description 16.",
+      "hiddenInfo": "Fixture secret 17.",
+      "initialKnown": true
+     },
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "worldLore": {
+   "The Age of Quirks": {
+    "id": "The Age of Quirks",
+    "components": {
+     "WorldLore": {
+      "name": "The Age of Quirks",
+      "text": "Fixture description 18."
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Quirk Genetics and Inheritance": {
+    "id": "Quirk Genetics and Inheritance",
+    "components": {
+     "WorldLore": {
+      "name": "Quirk Genetics and Inheritance",
+      "text": "Fixture description 19."
+     },
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "skills": {
+   "Athletics": {
+    "id": "Athletics",
+    "components": {
+     "Skill": {
+      "attribute": "power",
+      "type": "utility",
+      "name": "Athletics",
+      "description": "Fixture description 20."
+     },
+     "Order": {
+      "order": 0
+     },
+     "Template": {}
+    }
+   },
+   "Climbing": {
+    "id": "Climbing",
+    "components": {
+     "Skill": {
+      "attribute": "power",
+      "type": "utility",
+      "name": "Climbing",
+      "description": "Fixture description 21."
+     },
+     "Order": {
+      "order": 1
+     },
+     "Template": {}
+    }
+   }
+  },
+  "resourceSettings": {
+   "health": {
+    "id": "health",
+    "components": {
+     "Resource": {
+      "initialValue": 200,
+      "maxValue": 200,
+      "rechargeRate": 0,
+      "restRechargeMultiplier": 0.25,
+      "color": "#ef4444",
+      "gainPerLevel": 20,
+      "isHealth": true,
+      "usageInstructions": "Fixture text 3r.",
+      "name": "health"
+     },
+     "Order": {
+      "order": 0
+     },
+     "Template": {}
+    }
+   },
+   "stamina": {
+    "id": "stamina",
+    "components": {
+     "Resource": {
+      "initialValue": 150,
+      "maxValue": 150,
+      "rechargeRate": 8,
+      "restRechargeMultiplier": 1,
+      "color": "#22c55e",
+      "gainPerLevel": 5,
+      "usageInstructions": "Fixture text 3s.",
+      "name": "stamina"
+     },
+     "Order": {
+      "order": 1
+     },
+     "Template": {}
+    }
+   },
+   "Quirk Strain": {
+    "id": "Quirk Strain",
+    "components": {
+     "Resource": {
+      "initialValue": 0,
+      "maxValue": 100,
+      "rechargeRate": -4,
+      "restRechargeMultiplier": 0,
+      "color": "#f97316",
+      "gainPerLevel": 10,
+      "usageInstructions": "Fixture text 3t.",
+      "name": "Quirk Strain"
+     },
+     "Order": {
+      "order": 2
+     },
+     "Template": {}
+    }
+   }
+  },
+  "traitCategories": {
+   "Path": {
+    "id": "Path",
+    "components": {
+     "TraitCategory": {
+      "maxSelections": 1,
+      "traits": [
+       "U.A. Hero Course (Class 1-A)",
+       "U.A. Hero Course (Class 1-B)",
+       "U.A. General Studies",
+       "U.A. Support Course",
+       "U.A. Management Course",
+       "qFdkn6Jx",
+       "Licensed Pro Hero",
+       "Licensed Sidekick",
+       "League of Villains Recruit",
+       "Independent Villain",
+       "Vigilante",
+       "Civilian Life"
+      ],
+      "subcategories": [
+       {
+        "name": "U.A. students",
+        "description": "🎓 U.A. Academy: its students and its teachers.",
+        "traits": [
+         "U.A. Hero Course (Class 1-A)",
+         "U.A. Hero Course (Class 1-B)",
+         "U.A. General Studies",
+         "U.A. Support Course",
+         "U.A. Management Course",
+         "qFdkn6Jx"
+        ]
+       },
+       {
+        "name": "Working heroes",
+        "description": "🦸 Licensed pros working the streets.",
+        "traits": [
+         "Licensed Pro Hero",
+         "Licensed Sidekick"
+        ]
+       },
+       {
+        "name": "Villains",
+        "description": "🦹 The other side.",
+        "traits": [
+         "League of Villains Recruit",
+         "Independent Villain"
+        ]
+       },
+       {
+        "name": "Outside the system",
+        "description": "🌆 No license, no academy.",
+        "traits": [
+         "Vigilante",
+         "Civilian Life"
+        ]
+       }
+      ],
+      "name": "Path",
+      "description": "Fixture description 22."
+     },
+     "Order": {
+      "order": 0
+     },
+     "Template": {}
+    }
+   },
+   "H677MQ-u": {
+    "id": "H677MQ-u",
+    "components": {
+     "TraitCategory": {
+      "maxSelections": 1,
+      "traits": [
+       "One For All Quirk"
+      ],
+      "name": "One For All Successor",
+      "description": "Fixture description 23."
+     },
+     "Order": {
+      "order": 0.5
+     },
+     "Template": {}
+    }
+   }
+  },
+  "worldVoices": {
+   "new-voice-1": {
+    "id": "new-voice-1",
+    "components": {
+     "WorldVoice": {
+      "voiceTag": "Male Voice actor - Anime Dub",
+      "effects": {
+       "pitch": {
+        "enabled": true,
+        "semitones": 0
+       },
+       "reverb": {
+        "enabled": false,
+        "space": "room",
+        "mix": 0.47
+       },
+       "echo": {
+        "enabled": false,
+        "delayMs": 260,
+        "feedback": 0.35,
+        "mix": 0.3
+       },
+       "eq": {
+        "enabled": false,
+        "highPass": {
+         "enabled": false,
+         "frequency": 80
+        },
+        "lowShelf": {
+         "enabled": false,
+         "frequency": 150,
+         "gainDb": 0
+        },
+        "bell1": {
+         "enabled": false,
+         "frequency": 500,
+         "gainDb": 0,
+         "q": 1
+        },
+        "bell2": {
+         "enabled": false,
+         "frequency": 3000,
+         "gainDb": 0,
+         "q": 1
+        },
+        "highShelf": {
+         "enabled": false,
+         "frequency": 8000,
+         "gainDb": 0
+        },
+        "lowPass": {
+         "enabled": false,
+         "frequency": 12000
+        }
+       },
+       "distortion": {
+        "enabled": false,
+        "drive": 0.4
+       },
+       "output": {
+        "enabled": false,
+        "gainDb": 0,
+        "compressor": true
+       }
+      },
+      "instructions": "Anime voice actor from MHA, English Dub anime",
+      "label": ""
+     },
+     "Order": {
+      "order": 0
+     },
+     "Template": {}
+    }
+   },
+   "mha_hitoshi_shinso": {
+    "id": "mha_hitoshi_shinso",
+    "components": {
+     "WorldVoice": {
+      "voiceTag": "male laconic calm",
+      "instructions": "Fixture text 4h.",
+      "speed": 0.92,
+      "exposeInCharacterCreation": false,
+      "effects": {
+       "pitch": {
+        "enabled": true,
+        "semitones": -1
+       }
+      },
+      "label": "Hitoshi Shinso"
+     },
+     "Order": {
+      "order": 1
+     },
+     "Template": {}
+    }
+   }
+  },
+  "npcs": {
+   "Izuku Midoriya": {
+    "id": "Izuku Midoriya",
+    "components": {
+     "NPC": {
+      "name": "Izuku Midoriya",
+      "type": "Hero Course Student",
+      "gender": "male",
+      "faction": "U.A. Faculty and Students",
+      "tier": "elite",
+      "voiceTag": "male grounded conversational",
+      "basicInfo": "Fixture text 2a.",
+      "hiddenInfo": "Fixture text 2b.",
+      "personality": [
+       "Fixture text 2c.",
+       "Fixture text 2d.",
+       "Fixture text 2e.",
+       "Fixture text 2f.",
+       "Fixture text 2g.",
+       "Fixture text 2h.",
+       "Fixture text 2i.",
+       "Fixture text 2j."
+      ],
+      "abilities": [
+       "Fixture text 2k.",
+       "Fixture text 2l.",
+       "Fixture text 2m.",
+       "Fixture text 2n.",
+       "Fixture text 2o.",
+       "Fixture text 2p."
+      ],
+      "visualDescription": "",
+      "detailType": "detailed",
+      "properName": "Izuku Midoriya",
+      "portraitUrl": "https://images.aidungeon.com/fixture/2q.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100,
+      "worldVoiceId": "mha_izuku_midoriya",
+      "portraits": {
+       "uniform": "https://images.aidungeon.com/fixture/2r.png",
+       "costume": "https://images.aidungeon.com/fixture/2s.png",
+       "casual": "https://images.aidungeon.com/fixture/2t.png",
+       "gym": "https://images.aidungeon.com/fixture/2u.png",
+       "winter": "https://images.aidungeon.com/fixture/2v.png",
+       "early costume": "https://images.aidungeon.com/fixture/2w.png",
+       "usj costume": "https://images.aidungeon.com/fixture/2x.png"
+      },
+      "initialKnown": true,
+      "additionalFields": {
+       "order": 0
+      }
+     },
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Izuku Midoriya (Sports Festival)": {
+    "id": "Izuku Midoriya (Sports Festival)",
+    "components": {
+     "NPC": {
+      "name": "Izuku Midoriya",
+      "type": "Hero Course Student",
+      "gender": "male",
+      "faction": "U.A. Faculty and Students",
+      "tier": "elite",
+      "voiceTag": "male grounded conversational",
+      "basicInfo": "Fixture text 2y.",
+      "hiddenInfo": "Fixture text 2z.",
+      "personality": [
+       "Fixture text 30.",
+       "Fixture text 31.",
+       "Fixture text 32.",
+       "Fixture text 33.",
+       "Fixture text 34.",
+       "Fixture text 35.",
+       "Fixture text 36."
+      ],
+      "abilities": [
+       "Fixture text 37.",
+       "Fixture text 38.",
+       "Fixture text 39.",
+       "Fixture text 3a.",
+       "Fixture text 3b.",
+       "Fixture text 3c."
+      ],
+      "visualDescription": "",
+      "detailType": "detailed",
+      "properName": "Izuku Midoriya",
+      "portraitUrl": "https://images.aidungeon.com/fixture/3d.png",
+      "portraitFocusX": 50,
+      "portraitFocusY": 0,
+      "portraitZoom": 100,
+      "worldVoiceId": "mha_izuku_midoriya",
+      "portraits": {
+       "uniform": "https://images.aidungeon.com/fixture/3e.png",
+       "costume": "https://images.aidungeon.com/fixture/3f.png",
+       "casual": "https://images.aidungeon.com/fixture/3g.png",
+       "gym": "https://images.aidungeon.com/fixture/3h.png",
+       "winter": "https://images.aidungeon.com/fixture/3i.png",
+       "early costume": "https://images.aidungeon.com/fixture/3j.png",
+       "usj costume": "https://images.aidungeon.com/fixture/3k.png"
+      },
+      "initialKnown": false,
+      "additionalFields": {
+       "order": 1
+      }
+     },
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "itemTypes": {
+   "Yen": {
+    "id": "Yen",
+    "components": {
+     "ItemDefinition": {
+      "name": "Yen",
+      "category": "Currency",
+      "bonuses": [],
+      "description": "Fixture text 3l.",
+      "imageUrl": "https://images.aidungeon.com/fixture/3m.png",
+      "imageFocusX": 50,
+      "imageFocusY": 50,
+      "imageZoom": 100,
+      "imageUrlSource": "initialGameState"
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "U.A. school uniform": {
+    "id": "U.A. school uniform",
+    "components": {
+     "ItemDefinition": {
+      "name": "U.A. school uniform",
+      "category": "Armor",
+      "slot": "Outfit",
+      "bonuses": [],
+      "description": "Fixture text 3n.",
+      "imageUrl": "https://images.aidungeon.com/fixture/3o.png",
+      "imageFocusX": 50,
+      "imageFocusY": 50,
+      "imageZoom": 100,
+      "tier": "artisan",
+      "imageUrlSource": "initialGameState"
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "npcTypes": {
+   "Hero Course Student": {
+    "id": "Hero Course Student",
+    "components": {
+     "NPCType": {
+      "name": "Hero Course Student",
+      "vulnerabilities": [],
+      "resistances": [],
+      "immunities": [],
+      "description": "Fixture text 3p."
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "General Studies Student": {
+    "id": "General Studies Student",
+    "components": {
+     "NPCType": {
+      "name": "General Studies Student",
+      "vulnerabilities": [],
+      "resistances": [],
+      "immunities": [],
+      "description": "Fixture text 3q."
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "triggerDefinitions": {
+   "XnQrkexa": {
+    "id": "XnQrkexa",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Day Plan: day 3 [random]",
+      "recurring": true,
+      "conditions": [
+       {
+        "type": "read-number",
+        "key": "currentDay",
+        "operator": "equals",
+        "value": 3
+       },
+       {
+        "type": "read-number",
+        "key": "btMode",
+        "operator": "equals",
+        "value": 0
+       }
+      ],
+      "effects": [],
+      "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()"
+     },
+     "Template": {},
+     "Order": {
+      "order": -1
+     }
+    }
+   },
+   "Clock: native sync": {
+    "id": "Clock: native sync",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Clock: native sync",
+      "recurring": true,
+      "effects": [],
+      "script": "Fixture text 4e.",
+      "conditions": [
+       {
+        "type": "action-text",
+        "operator": "regex",
+        "value": ".*"
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Resources: stamina floor": {
+    "id": "Resources: stamina floor",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Resources: stamina floor",
+      "recurring": true,
+      "conditions": [
+       {
+        "type": "player-resource",
+        "resource": "stamina",
+        "operator": "lessThan",
+        "value": 0
+       }
+      ],
+      "effects": [
+       {
+        "type": "player-resource",
+        "resource": "stamina",
+        "operator": "set",
+        "value": 0
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 24
+     }
+    }
+   },
+   "Campus: off for the war": {
+    "id": "Campus: off for the war",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Campus: off for the war",
+      "recurring": false,
+      "conditions": [
+       {
+        "type": "read-boolean",
+        "key": "done_leave_for_troy",
+        "operator": "equals",
+        "value": true
+       },
+       {
+        "type": "read-boolean",
+        "key": "done_hospital_after_victory",
+        "operator": "equals",
+        "value": false
+       }
+      ],
+      "effects": [
+       {
+        "type": "write-boolean",
+        "key": "campusOff",
+        "operator": "set",
+        "value": true
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 25
+     }
+    }
+   },
+   "Campus: back after the war": {
+    "id": "Campus: back after the war",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Campus: back after the war",
+      "recurring": false,
+      "conditions": [
+       {
+        "type": "read-boolean",
+        "key": "done_hospital_after_victory",
+        "operator": "equals",
+        "value": true
+       },
+       {
+        "type": "read-boolean",
+        "key": "done_embers_through_graduation",
+        "operator": "equals",
+        "value": false
+       }
+      ],
+      "effects": [
+       {
+        "type": "write-boolean",
+        "key": "campusOff",
+        "operator": "set",
+        "value": false
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 26
+     }
+    }
+   },
+   "Campus: off after graduation": {
+    "id": "Campus: off after graduation",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Campus: off after graduation",
+      "recurring": false,
+      "conditions": [
+       {
+        "type": "read-boolean",
+        "key": "done_embers_through_graduation",
+        "operator": "equals",
+        "value": true
+       }
+      ],
+      "effects": [
+       {
+        "type": "write-boolean",
+        "key": "campusOff",
+        "operator": "set",
+        "value": true
+       }
+      ]
+     },
+     "Template": {},
+     "Order": {
+      "order": 27
+     }
+    }
+   },
+   "Travel: named shop": {
+    "id": "Travel: named shop",
+    "components": {
+     "TriggerDefinition": {
+      "name": "Travel: named shop",
+      "recurring": true,
+      "effects": [],
+      "conditions": [
+       {
+        "type": "action-text",
+        "operator": "regex",
+        "value": "Fixture text 4f."
+       },
+       {
+        "type": "action-text",
+        "operator": "regex",
+        "value": "Fixture text 4g."
+       }
+      ],
+      "script": "(function(){storage.fixture=(storage.fixture||0)+1;})()"
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "quests": {
+   "The First-Day Quirk Assessment": {
+    "id": "The First-Day Quirk Assessment",
+    "components": {
+     "Quest": {
+      "name": "The First-Day Quirk Assessment",
+      "questSource": "Shota Aizawa",
+      "questStatement": "Fixture text 1m.",
+      "mainObjective": "Fixture text 1n.",
+      "completionCondition": {
+       "type": "story",
+       "query": "Fixture text 1o."
+      },
+      "detailType": "detailed",
+      "questLocation": "U.A. Academy",
+      "questDesignBrief": "Fixture text 1p.",
+      "conclusive": false,
+      "acceptedTick": 2,
+      "questStepPhase": "completeObjectives",
+      "hasVisitedLocation": true,
+      "hasVisitedStartingArea": true,
+      "objectiveCompleted": false
+     },
+     "Template": {},
+     "Order": {
+      "order": 0
+     }
+    }
+   },
+   "Vlad King's Orientation Drills": {
+    "id": "Vlad King's Orientation Drills",
+    "components": {
+     "Quest": {
+      "name": "Vlad King's Orientation Drills",
+      "questSource": "Vlad King",
+      "questStatement": "Fixture text 1q.",
+      "mainObjective": "Fixture text 1r.",
+      "completionCondition": {
+       "type": "story",
+       "query": "Fixture text 1s."
+      },
+      "detailType": "detailed",
+      "questLocation": "Gym Gamma",
+      "questDesignBrief": "Fixture text 1t.",
+      "conclusive": false
+     },
+     "Template": {},
+     "Order": {
+      "order": 1
+     }
+    }
+   }
+  },
+  "narrativeEvents": {
+   "media_break_in": {
+    "id": "media_break_in",
+    "components": {
+     "NarrativeEvent": {
+      "beats": "Fixture text 1w.",
+      "targetTurns": 15,
+      "onCompleteEffects": [
+       {
+        "type": "write-boolean",
+        "key": "done_media_break_in",
+        "operator": "set",
+        "value": true
+       }
+      ],
+      "title": "The Media Break-In"
+     },
+     "Order": {
+      "order": 0
+     },
+     "Template": {}
+    }
+   },
+   "usj_attack": {
+    "id": "usj_attack",
+    "components": {
+     "NarrativeEvent": {
+      "beats": "Fixture text 1x.",
+      "targetTurns": 45,
+      "onCompleteEffects": [
+       {
+        "type": "write-boolean",
+        "key": "done_usj_attack",
+        "operator": "set",
+        "value": true
+       }
+      ],
+      "title": "The USJ Attack"
+     },
+     "Order": {
+      "order": 1
+     },
+     "Template": {}
+    }
+   }
+  }
+ }
+}
