@@ -45,7 +45,9 @@
     <h3>Paste one changed file at a time</h3>
     <p>Since December 15, 2026 (Voyage 2.67.3) the <strong>State Editor</strong> looks like Studio: a file tree grouped into Room Setup, Story, Map, Characters, Items, Mechanics, AI, Audio and Party State. Each row below names the file to open, for example <strong>Mechanics › Advanced › Trigger Writable</strong>. Open it in the tree (or type its last name into <strong>Search files</strong>), switch it to JSON with the <strong>{ }</strong> button, select all and paste. <strong>Drafts stay across files.</strong> After the last one, choose <strong>Review changes → Save changes</strong> once.</p>
     <p>The editor locks IDs: it refuses a paste that adds or removes an entry or changes a reference, with “IDs cannot be edited”. The updater never does that, so new NPCs, triggers, quests and events from an update are listed under <strong>Needs a new game</strong> instead. Don’t add or remove entries by hand. If a row says it has no file of its own, paste the whole save instead: open <strong>All sections</strong>, switch to JSON, select all, paste the whole updated save, then <strong>Review changes → Save changes</strong>.</p>
-    <ul id="section-exports" class="section-exports" aria-label="Changed sections"></ul>
+    <label class="check"><input type="checkbox" id="show-all-sections"> Show every section, each with its own Copy and Download buttons (unchanged ones too)</label>
+    <ul id="section-exports" class="section-exports" aria-label="Sections of your updated save"></ul>
+    <p id="section-empty" hidden>No section changed. Tick “Show every section” to copy any section on its own.</p>
     <details><summary>Whole save file</summary><p id="whole-save-note"></p>
       <div class="actions"><button id="download" disabled>Download whole save JSON</button><button id="copy" class="secondary" disabled>Copy whole save JSON</button></div>
     </details>

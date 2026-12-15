@@ -3,7 +3,7 @@ import { parseSave, serialize, saveShape, restoreShape } from './core/json.js';
 import { detectRelease, planUpdate, manifestIndex } from './core/releases.js';
 import { mergeSave } from './core/merge.js';
 import { fetchPinned, mapLimit } from './network.js';
-import { exportSections } from './core/sections.js';
+import { allSections } from './core/sections.js';
 
 let save, shape, adapter, world, manifests, rules, catalog, output;
 const sectionOutputs = new Map();
@@ -56,18 +56,18 @@ self.onmessage = async ({ data }) => {
         JSON.parse(text);
         output = new TextEncoder().encode(text);
         const sections = [];
-        // Each changed State Editor file, with the tree path to paste it into (none for Studio-style id-table saves).
-        for (const { name, path, value } of exportSections(save, result.save, shape)) {
+        // Every State Editor file, changed or not, with the tree path to paste it into (none for Studio-style id-table saves).
+        for (const { name, path, value, changed } of allSections(save, result.save, shape)) {
           const bytes = new TextEncoder().encode(serialize(value ?? null));
           sectionOutputs.set(name, bytes);
-          sections.push({ name, path, bytes: bytes.byteLength });
+          sections.push({ name, path, changed, bytes: bytes.byteLength });
         }
         post('report', { report: result.report, sections, preview: text.slice(0, 2000), bytes: output.byteLength });
       } else post('report', { report: result.report, bytes: 0 });
     } else if (data.type === 'export') {
       if (!output) throw new Error('There is no valid updated save to export.');
       const source = data.section === undefined ? output : sectionOutputs.get(data.section);
-      if (!source) throw new Error('There is no changed section with that name.');
+      if (!source) throw new Error('There is no section with that name.');
       const bytes = source.slice();
       self.postMessage({ type: 'export', section: data.section, buffer: bytes.buffer }, [bytes.buffer]);
     }

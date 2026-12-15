@@ -17,6 +17,11 @@ function updateButtons() {
   $('base').disabled = $('target').disabled = busy;
   $('input').disabled = $('file').disabled = busy;
 }
+function showSections() {
+  const all = $('show-all-sections').checked;
+  for (const section of sectionExports) section.row.hidden = !all && !section.changed;
+  $('section-empty').hidden = !sectionExports.length || all || sectionExports.some(section => section.changed);
+}
 function setBusy(value) { busy = value; $('activity').hidden = !value; if (!value) $('progress-text').textContent = ''; updateButtons(); }
 function showError(message) { $('error').hidden = false; $('error').textContent = message; setBusy(false); }
 function resetWorker() {
@@ -86,14 +91,15 @@ function receive({ data }) {
       'This is a large save. Paste each changed file separately; pasting the whole save into All sections can freeze Voyage for a long time. The whole file is available as a backup.' :
       'For small saves, you can also copy or download the whole file and paste it into All sections (JSON view).';
     $('section-exports').replaceChildren(); sectionExports = [];
-    for (const { name, path, bytes } of data.sections || []) {
+    const listed = [...(data.sections || [])].sort((x, y) => Number(y.changed) - Number(x.changed));
+    for (const { name, path, bytes, changed } of listed) {
       const row = document.createElement('li'), label = document.createElement('span');
       const where = path || name.replace(/^entities\./, '');
-      label.textContent = `${where} · ${(bytes / 1048576).toFixed(2)} MB${path ? '' : ' (no file of its own in the State Editor: paste the whole save instead)'}`;
+      label.textContent = `${changed ? 'Changed' : 'Unchanged'} · ${where} · ${(bytes / 1048576).toFixed(2)} MB${path ? '' : ' (no file of its own in the State Editor: paste the whole save instead)'}`;
       const copy = document.createElement('button'), downloadButton = document.createElement('button');
       copy.textContent = 'Copy'; downloadButton.textContent = 'Download'; downloadButton.className = 'secondary';
       copy.setAttribute('aria-label', `Copy ${name}`); downloadButton.setAttribute('aria-label', `Download ${name}`);
-      const section = { name, copy, download: downloadButton };
+      const section = { name, copy, download: downloadButton, row, changed: !!changed };
       copy.addEventListener('click', () => copyJson(section.blob, path ? `Copied. In the State Editor, open ${path}, switch to JSON with { }, select all and paste.` : `Copied ${where}.`));
       downloadButton.addEventListener('click', () => {
         if (!section.blob) return;
@@ -102,6 +108,7 @@ function receive({ data }) {
       });
       row.append(label, copy, downloadButton); $('section-exports').append(row); sectionExports.push(section);
     }
+    showSections();
     $('report-panel').hidden = false; setBusy(false);
     if (data.bytes) {
       worker.postMessage({ type: 'export' });
@@ -123,6 +130,7 @@ function chooseFile(value) {
   $('input').value = ''; clearOutput(); $('release-panel').hidden = true; updateButtons();
 }
 for (const id of ['backup', 'reviewed']) $(id).addEventListener('change', updateButtons);
+$('show-all-sections').addEventListener('change', showSections);
 $('input').addEventListener('input', () => { file = undefined; $('file').value = ''; $('filename').textContent = ''; clearOutput(); $('release-panel').hidden = true; });
 $('file').addEventListener('change', () => chooseFile($('file').files[0]));
 $('world').addEventListener('change', () => { clearOutput(); $('release-panel').hidden = true; resetWorker(); });

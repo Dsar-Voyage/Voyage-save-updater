@@ -41,15 +41,26 @@ export function changedSections(before, after) {
 // tree has no file for it). Studio-style id-table saves have no per-collection sections (whole save only). 2.67 (39/9)
 // saves are compared in their own State Editor layout, and a changed party is split into the files it is shown as.
 export function exportSections(before, after, shape) {
+  return allSections(before, after, shape).filter(section => section.changed).map(({ changed, ...rest }) => rest);
+}
+
+// Every State Editor file of the updated save, changed or not, as {name, path, value, changed}, so a player can copy
+// any section on its own. Pasting an unchanged file back is harmless (the editor reports no changes for it).
+export function allSections(before, after, shape) {
   if (shape?.byId) return [];
-  if (!shape?.projection) return changedSections(before, after).map(name => ({ name, path: null, value: after[name] }));
+  const names = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])];
+  // Older layouts have no State Editor file per section any more, so only their changed sections are listed.
+  if (!shape?.projection) return changedSections(before, after).map(name => ({ name, path: null, value: after[name], changed: true }));
   const a = restoreShape(before, shape), b = restoreShape(after, shape), out = [];
-  for (const name of changedSections(a, b)) {
-    if (name !== 'parties' || !a.parties || !b.parties) { out.push({ name, path: EDITOR_PATHS[name] ?? null, value: b[name] }); continue; }
-    for (const id of changedSections(a.parties, b.parties)) {
+  for (const name of names(a, b)) {
+    if (!(name in b)) continue;
+    if (name !== 'parties' || !a.parties || !b.parties) {
+      out.push({ name, path: EDITOR_PATHS[name] ?? null, value: b[name], changed: !equal(a[name], b[name]) }); continue;
+    }
+    for (const id of Object.keys(b.parties)) {
       const pa = a.parties[id] ?? {}, pb = b.parties[id] ?? {};
-      for (const key of changedSections(pa, pb)) {
-        out.push({ name: `parties.${id}.${key}`, path: PARTY_PATHS[key] ?? null, value: pb[key] });
+      for (const key of Object.keys(pb)) {
+        out.push({ name: `parties.${id}.${key}`, path: PARTY_PATHS[key] ?? null, value: pb[key], changed: !equal(pa[key], pb[key]) });
       }
     }
   }
