@@ -23,8 +23,10 @@ WORLDS = (
 # is live, so list a label here until Dsar publishes it, then remove it and rebuild. (MHA 12.11 was held here from
 # 2026-12-11; it was never published and 12.14, published 2026-12-14, replaced it in the public repo.)
 # (Marvel-DC 12.14 was held here until its public repo was pushed on 2026-12-15.)
-NOT_YET_PUBLISHED = {'nexara': {'12.14'}}  # 2026-12-15: public repo commit ff775ee was pushed early; the world itself was
-# never published (its Updates tab is newest at 12.11). Drop this once Nexara 12.14 is live, then rebuild.
+NOT_YET_PUBLISHED = {'nexara': {'12.14', '12.16'}, 'mha': {'12.16'}}  # 2026-12-15: public repo commit ff775ee was pushed early; the world itself was
+# never published (its Updates tab is newest at 12.11). Nexara 12.14 is folded into 12.16 and stays held (never published).
+# 2026-12-16: MHA 12.16 (public repo 313c6de) and Nexara 12.16 are prepared ahead of Dsar's publish go; drop each
+# label here once that world is published, then rebuild.
 
 # "<label>-v39" is a release re-read in the Voyage 2.67 (39/9) layout after Voyage converted the world: the same content
 # as <label>. The catalog marks it sameContentAs, so detection treats the two as one release.
