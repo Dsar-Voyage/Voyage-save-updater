@@ -83,6 +83,10 @@ export function normalizeSave(raw) {
   // data of its main component (no id, no components, no Name/Description/... companions, no Template/Order). Party
   // records hold their runtime triggers, quests, quest triggers, events and arcs inline, keyed by id; premade
   // characters are an array of {id, ...data}. Read it into the flat records layout; restoreShape() writes it back.
+  if (object(save.entities) && save.heroesVersion === 39 && save.compatibilityRevision >= 9 && !object(save.parties) &&
+    !Object.keys(save).some(k => k.startsWith('entities.')) && isIdTable(save.entities)) {
+    save = downloadToProjection(save); shape.fromDownload = true;
+  }
   if (isProjection(save)) { save = fromProjection(save, shape); return { save, shape }; }
   // 2026-12-14: Voyage's Studio-style State Editor (beta 12-11, then production) exports ONE entity table keyed by
   // entity id (`entities: { "5TF-nRV4": {components: {Party}}, "Japan": {components: {Realm}}, ... }`) instead of
@@ -201,6 +205,70 @@ function toProjection(save, shape) {
       const name = key.slice(9);
       if (PROJECTION_KEYS.has(name) && !(name in out)) out[name] = section(name);
     } else if (!(key in out)) out[key] = value;
+  }
+  return out;
+}
+// 2026-12-16: on Voyage 2.67.3 the State Editor's "Download whole game state JSON" button gives ONE entity table keyed
+// by id (every record with all its components), while its All Sections JSON view (where players paste) shows the 2.67
+// projection. A downloaded 39/9 file is turned into exactly the All Sections layout, so the update can be pasted per
+// file and the ID-lock guard runs. Rules read from a live 2.67.3 save (the converted file equals the editor's own view):
+// - collections: each record's main component, in stable order of its Order component (records without one last);
+// - an NPC's Order component is kept as `additionalFields`, appended last;
+// - a party's runtime maps ({id: true}) hold the runtime records' components inline;
+// - a player character's traits and unlockedAbilities (id lists) and inventory ({id: true}) hold their records inline
+//   ({id, ...data} in the lists, data in the inventory map), and those traits are not listed under `traits`;
+// - premade characters are an array of {id, ...data};
+// - the editor's `entities` key keeps only records no collection claims (none in the saves checked);
+// - top-level keys keep the file's order, with `entities` followed by the collections in the editor's order.
+const PROJECTION_ORDER = ['parties', 'characters', 'realms', 'regions', 'locations', 'sceneObjects', 'areas', 'factions',
+  'npcs', 'worldLore', 'itemTypes', 'npcTypes', 'resourceSettings', 'skills', 'abilities', 'storyStarts', 'gameModes',
+  'traits', 'traitCategories', 'premadeCharacters', 'triggerDefinitions', 'worldVoices'];
+export function downloadToProjection(save) {
+  const table = save.entities, claimed = new Set(), comp = (id, type) => table[id]?.components?.[type];
+  const order = id => { const o = table[id]?.components?.Order?.order; return typeof o === 'number' ? o : Infinity; };
+  const ids = type => Object.keys(table).filter(id => object(table[id]?.components?.[type]))
+    .map((id, i) => [id, i]).sort((a, b) => (order(a[0]) - order(b[0])) || (a[1] - b[1])).map(([id]) => id);
+  const inline = (list, type, withId) => list.map(id => { claimed.add(id); const data = comp(id, type); return withId ? { id, ...data } : data; });
+  const sections = {};
+  for (const key of PROJECTION_ORDER) {
+    const type = PROJECTION[key];
+    if (key === 'premadeCharacters') { sections[key] = ids(type).map(id => { claimed.add(id); return { id, ...comp(id, type) }; }); continue; }
+    sections[key] = {};
+  }
+  // Characters and parties first: they claim the runtime records shown inline.
+  for (const id of ids('PlayerCharacter')) {
+    claimed.add(id);
+    const data = { ...comp(id, 'PlayerCharacter') };
+    if (Array.isArray(data.traits)) data.traits = inline(data.traits, 'Trait', true);
+    if (Array.isArray(data.unlockedAbilities)) data.unlockedAbilities = inline(data.unlockedAbilities, 'UnlockedAbility', true);
+    if (object(data.inventory)) data.inventory = Object.fromEntries(Object.keys(data.inventory).map(r => { claimed.add(r); return [r, comp(r, 'InventoryItem')]; }));
+    sections.characters[id] = data;
+  }
+  for (const id of ids('Party')) {
+    claimed.add(id);
+    const data = { ...comp(id, 'Party') };
+    for (const [field, [, type]] of Object.entries(PARTY_RUNTIME)) {
+      if (object(data[field])) data[field] = Object.fromEntries(Object.keys(data[field]).map(r => { claimed.add(r); return [r, comp(r, type)]; }));
+    }
+    sections.parties[id] = data;
+  }
+  for (const key of PROJECTION_ORDER) {
+    if (['parties', 'characters', 'premadeCharacters'].includes(key)) continue;
+    const type = PROJECTION[key];
+    for (const id of ids(type)) {
+      if (claimed.has(id)) continue;
+      claimed.add(id);
+      const data = { ...comp(id, type) };
+      if (key === 'npcs' && object(comp(id, 'Order'))) data.additionalFields = comp(id, 'Order');
+      sections[key][id] = data;
+    }
+  }
+  const other = Object.fromEntries(Object.entries(table).filter(([id]) => !claimed.has(id)));
+  const out = {};
+  for (const [key, value] of Object.entries(save)) {
+    if (key !== 'entities') { out[key] = value; continue; }
+    out.entities = other;
+    Object.assign(out, sections);
   }
   return out;
 }

@@ -92,5 +92,17 @@ world types as in `TYPES`, anything else under its own component name) and write
 in their original order, new records appended, `id` stripped again when the original records had none. Per-section
 copy is not offered for this layout (its sections are not collections); players paste or upload the whole save.
 
+**Update 2026-12-16 (production 2.67.3):** the State Editor's **Download whole game state JSON** button still gives
+this id-table layout, while the **All sections** JSON view (where players paste) shows the 39/9 projection. A downloaded
+39/9 file (`heroesVersion` 39, `compatibilityRevision` >= 9, `entities` as an id table) is now converted on reading into
+exactly the All sections layout (`downloadToProjection` in `src/core/json.js`), so it gets per-file paste rows and the
+ID-lock guard like a pasted All sections save. Rules, read from a live TEST game whose converted download was
+byte-identical to the editor's own All sections view (20.8 MB): each collection holds its records' main component in
+stable order of the `Order` component; an NPC's `Order` is kept as `additionalFields` (last key); party runtime maps and a
+player character's traits, unlocked abilities and inventory hold their records inline (those traits are not listed
+under `traits`); premade characters are an array; `entities` keeps only unclaimed records. Before this fix a downloaded
+file got no per-file rows, skipped the ID-lock guard, and could only be written back whole in the download layout, which
+the All sections view does not accept (player report, MHA Discord 2026-12-16).
+
 Generated quest-progress triggers display as **"Quest progress"** in that editor. They are matched by `originId`
 (the release key `__generated_quest_progress__/<quest>`), else by `generatedFor` / the quest-progress effect's quest.
