@@ -360,6 +360,8 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
         if (empty(b[field]) && empty(t[field])) { if (b[field] === undefined) delete t[field]; else t[field] = clone(b[field]); }
         else if (sameMembers(b[field], t[field])) t[field] = clone(b[field]);
       }
+      // A v39 release also omits an empty text field (Region/Location hiddenInfo "" in v38). That is not a removal.
+      if (target.v39 && !base.v39) for (const field of Object.keys(b)) if (b[field] === '' && !own(t, field)) t[field] = '';
       // A field new in v39 (Location.entryAreaId) is not added to a save by a release that only changed layout.
       if (target.v39 && !base.v39) for (const field of V39_ONLY[type] || []) if (!own(b, field) && own(t, field) && !own(ours0(), field)) delete t[field];
       // Fields with no v39 home (for example Skill.startingItems) are not removed by a v38 -> v39 release.

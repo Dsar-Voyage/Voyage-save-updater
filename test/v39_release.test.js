@@ -68,6 +68,15 @@ test('v38 -> v39 release: the same world in both layouts updates nothing (projec
   assert.deepEqual(result.save, before);
 });
 
+test('v38 -> v39 release: an empty hiddenInfo the v39 layout omits (no Secrets) is not a removal (Isekai 12.16)', async () => {
+  const before = v38(), after = v39(), id = Object.keys(before.regions)[0];
+  before.regions[id].components.Region.hiddenInfo = '';
+  delete after.regions[id].components.Secrets;
+  const save = syntheticSave(before), copy = clone(save), result = mergeSave(await job(save, before, after));
+  assert.deepEqual(quiet(result.report), none);
+  assert.deepEqual(result.save, copy);
+});
+
 function edit(after) {
   const lore = Object.keys(after.worldLore)[0], region = Object.keys(after.regions)[0];
   after.worldLore[lore].components.Description.text = 'Changed lore text.';
