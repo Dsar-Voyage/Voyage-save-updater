@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { fixture } from '../support/test-helpers.mjs';
 import { pinnedUrl } from '../src/network.js';
 
-test('catalog pins all five worlds and 50 releases (Frieren 12.16 and 12.18 and Marvel-DC 12.18 in the 39/14 layout; Isekai and Nexara 12.16 in the v39 layout; Nexara 12.14 never published; Marvel-DC 12.14 also in the v39 layout), with no private world/account/save metadata', () => {
+test('catalog pins all five worlds and 51 releases (Frieren 12.16 and 12.18, Marvel-DC 12.18 and Isekai 12.18 in the 39/14 layout; Isekai and Nexara 12.16 in the v39 layout; Nexara 12.14 never published; Marvel-DC 12.14 also in the v39 layout), with no private world/account/save metadata', () => {
   const text = readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'), catalog = JSON.parse(text);
   assert.deepEqual(catalog.worlds.map(w => w.id), ['mha', 'marvel-dc', 'nexara', 'isekai', 'frieren']);
-  assert.equal(catalog.worlds.reduce((n, w) => n + w.releases.length, 0), 50);
+  assert.equal(catalog.worlds.reduce((n, w) => n + w.releases.length, 0), 51);
   assert.deepEqual(catalog.worlds.find(w => w.id === 'frieren').releases.map(r => [r.label, r.date, r.heroesVersion, r.compatibilityRevision]), [['12.16', '2026-12-16', 39, 14], ['12.18', '2026-12-18', 39, 14]]);
   assert.ok(!catalog.worlds.find(w => w.id === 'nexara').releases.some(r => r.label === '12.14'), 'Nexara 12.14 was never published');
   assert.equal(catalog.worlds.find(w => w.id === 'mha').releases.at(-1).label, '12.16');
