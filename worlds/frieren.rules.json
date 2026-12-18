@@ -1,0 +1,7 @@
+{
+  "id": "frieren",
+  "neverAddTriggers": ["^Quest Offer: ", "^Quest Reward: ", "^Quest Lapse: ", "^Rank: ", "^Reveal: ", "^Placement: ", "^Items: certificate \\[first class\\]$", "^Items: escape golem \\[exam stage 2\\]$", "^Items: winter clothes \\[Granat Companion\\]$", "^Cast: Schleier gone \\((r|w)\\)$"],
+  "loaderTriggers": ["^Clock: Calendar [1-4]$", "^Clock: texts$", "^Clock: combat texts$", "^Place Light: data [1-3]$", "^Portrait: data$"],
+  "readOnlyStorage": ["^EVY[1-4]$", "^AMB[01]$", "^SG$", "^SR$", "^EXR$", "^SC$", "^evyV[1-4]$", "^SKT$", "^sktV$", "^CBT$", "^cbtV$", "^PLN[1-3]$", "^plV[1-3]$", "^pxU$", "^pxUV$"],
+  "notes": "Frieren: Beyond Journey's End - Your Story. Beat, Event and Side Event triggers are recurring and guarded by storage flags (done_, canon_, live_, dead_, sw_, ls_, wo_, rs*_), which are play state and are never reset. The \"Version check: build N\" trigger is replaced every build. The story start \"The Road from Strahl\" gets a new random id with every main draft PUT, so it can show as modified with unchanged text. Only JSON loader constants are read; scripts are never executed. Unknown storage keys keep their save value."
+}

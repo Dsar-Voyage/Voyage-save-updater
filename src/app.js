@@ -87,7 +87,10 @@ function receive({ data }) {
     }
     $('preview').textContent = data.preview || '';
     $('copy').hidden = data.bytes > 5 * 1048576;
-    $('whole-save-note').textContent = data.bytes > 5 * 1048576 ?
+    // Whole-table saves (39/14 and the Studio-style table) have no per-file export: the whole save is the paste.
+    $('whole-save-note').textContent = !(data.sections || []).length ?
+      'Paste the whole save: download it, open it in a text editor, copy everything, then in the State Editor open All sections, switch to JSON with { }, select all and paste. A large save can take a while to paste.' :
+      data.bytes > 5 * 1048576 ?
       'This is a large save. Paste each changed file separately; pasting the whole save into All sections can freeze Voyage for a long time. The whole file is available as a backup.' :
       'For small saves, you can also copy or download the whole file and paste it into All sections (JSON view).';
     $('section-exports').replaceChildren(); sectionExports = [];

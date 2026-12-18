@@ -1,4 +1,5 @@
-// Voyage 2.67 save format (heroesVersion 39, compatibilityRevision 9; production since 2026-12-15).
+// Voyage 2.67 save format (heroesVersion 39, compatibilityRevision 9; production since 2026-12-15), and revision 14
+// (production since 2026-12-17; see REV14_SECTIONS below).
 //
 // v39 splits places, factions, world lore, narrative events, skills, world voices, resources and trait categories
 // into a role component plus shared ones (Name, Description, Discovery, Secrets, SceneImages, DetailGeneration and the
@@ -43,6 +44,79 @@ const HANDLED = new Set(['Name', 'Description', 'Discovery', 'Secrets', 'SceneIm
   ...EXTRA.map(([c]) => c)]);
 
 const nameField = type => NAME_FIELD[type] || 'name';
+
+// ---- Voyage compatibilityRevision 14 (production since 2026-12-17) ------------------------------------------------
+// Revision 14 moves four more types onto shared components; every other record is exactly as in 39/9. Rules from the
+// Marvel-DC converter rebuild/v39/to_v3914.py (it matched production's own migration on 9,386 entities) and a real
+// 39/14 State Editor save (MHA TEST, 2026-12-18):
+//   Quest      : name -> Name.name
+//   StoryStart : name -> Name.name, description -> Description.text, startingItems -> StartingItems.items (non-empty)
+//   NPCType    : name -> Name.name, description -> Description.text,
+//                resistances/vulnerabilities/immunities -> DamageAffinities (non-empty lists; component only when any)
+//   GameMode   : name -> Name.name, description -> Description.text
+// These conversions run only for saves at revision 14 or later (and for release records that carry those components),
+// so a 39/9 save or release converts exactly as before.
+export const REV14_SECTIONS = { quests: 'Quest', storyStarts: 'StoryStart', npcTypes: 'NPCType', gameModes: 'GameMode' };
+export const REV14_TYPES = new Set(Object.values(REV14_SECTIONS));
+const AFFINITIES = ['resistances', 'vulnerabilities', 'immunities'];
+const REV14_COMPONENTS = ['Name', 'Description', 'StartingItems', 'DamageAffinities'];
+export const isRev14 = save => save?.heroesVersion === 39 && save?.compatibilityRevision >= 14;
+const hasDescription = type => type !== 'Quest';
+
+// One revision-14 record -> its 39/9 (= v38) shape: the moved fields back on the role component.
+export function downRecord14(record, type) {
+  const c = record.components || {}, own = object(c[type]) ? c[type] : {};
+  // name and description lead, as in the 39/9 and v38 records (a 39/9 save keeps its field order when merged).
+  const role = {};
+  if (object(c.Name) && 'name' in c.Name) role.name = clone(c.Name.name);
+  if (hasDescription(type) && object(c.Description) && 'text' in c.Description) role.description = clone(c.Description.text);
+  Object.assign(role, clone(own));
+  if (type === 'StoryStart' && object(c.StartingItems) && 'items' in c.StartingItems) role.startingItems = clone(c.StartingItems.items);
+  if (type === 'NPCType' && object(c.DamageAffinities)) for (const key of AFFINITIES) if (key in c.DamageAffinities) role[key] = clone(c.DamageAffinities[key]);
+  const components = {};
+  for (const [key, value] of Object.entries(c)) {
+    if (key === type) components[type] = role;
+    else if (!REV14_COMPONENTS.includes(key)) components[key] = clone(value);
+  }
+  if (!(type in components)) components[type] = role;
+  return { ...record, components };
+}
+
+// One merged 39/9-shape record -> revision 14, on top of the save's own copy (orig) when there is one.
+export function upRecord14(record, orig, type) {
+  const data = clone(record.components?.[type] || {}), base = orig ? orig.components : {};
+  const moved = new Set(['name', ...(hasDescription(type) ? ['description'] : []), ...(type === 'StoryStart' ? ['startingItems'] : []),
+    ...(type === 'NPCType' ? AFFINITIES : [])]);
+  const role = {};
+  for (const [key, value] of Object.entries(data)) if (!moved.has(key)) role[key] = value;
+  const baseRole = object(base[type]) ? base[type] : {};
+  const out = {};
+  for (const [key, value] of Object.entries(record.components || {})) if (key !== type && !REV14_COMPONENTS.includes(key)) out[key] = clone(value);
+  out[type] = Object.fromEntries([...Object.keys(baseRole).filter(k => k in role), ...Object.keys(role).filter(k => !(k in baseRole))].map(k => [k, role[k]]));
+  if ('name' in data) out.Name = { ...(object(base.Name) ? base.Name : {}), name: data.name };
+  if (hasDescription(type) && 'description' in data) out.Description = { ...(object(base.Description) ? base.Description : {}), text: data.description };
+  if (type === 'StoryStart' && Array.isArray(data.startingItems) && data.startingItems.length) {
+    out.StartingItems = { ...(object(base.StartingItems) ? base.StartingItems : {}), items: data.startingItems };
+  }
+  if (type === 'NPCType') {
+    const affinities = {};
+    for (const key of AFFINITIES) if (Array.isArray(data[key]) ? data[key].length : data[key]) affinities[key] = data[key];
+    if (Object.keys(affinities).length) out.DamageAffinities = affinities;
+  }
+  // Components the merge never saw stay as the save had them.
+  for (const [key, value] of Object.entries(base)) if (!(key in out) && key !== type && !REV14_COMPONENTS.includes(key)) out[key] = value;
+  if (!orig) {
+    const first = [type, ...META.filter(m => m in out), ...REV14_COMPONENTS.filter(k => k in out)];
+    return { id: record.id, components: Object.fromEntries([...first, ...Object.keys(out).filter(k => !first.includes(k))].map(k => [k, out[k]])) };
+  }
+  const order = [...Object.keys(orig.components).filter(k => k in out), ...Object.keys(out).filter(k => !(k in orig.components))];
+  return { ...orig, components: Object.fromEntries(order.map(k => [k, out[k]])) };
+}
+// A release record in the revision-14 layout (it carries one of the moved components).
+export function isRev14Record(record, type) {
+  const c = record?.components;
+  return REV14_TYPES.has(type) && object(c) && REV14_COMPONENTS.some(k => object(c[k]));
+}
 // Every v38 field of a split type that lives outside its v39 role component (or has no v39 home at all). A save whose
 // records carry only the role component cannot hold these.
 export function outsideRole(type) {
@@ -200,6 +274,11 @@ export function downSave(save, hints = new Map()) {
     out[`entities.${section}`] = Object.fromEntries(Object.entries(records).map(([id, record]) =>
       [id, downRecord(record, type, owned, hints.get(section)?.get(id))]));
   }
+  if (isRev14(save)) for (const [section, type] of Object.entries(REV14_SECTIONS)) {
+    const records = save[`entities.${section}`];
+    if (!object(records)) continue;
+    out[`entities.${section}`] = Object.fromEntries(Object.entries(records).map(([id, record]) => [id, downRecord14(record, type)]));
+  }
   return out;
 }
 
@@ -236,6 +315,16 @@ export function upSave(merged, orig, hints = new Map()) {
       const previous = before[id];
       if (previous && equal(downRecord(previous, type, owned, hints.get(section)?.get(id)), record)) return [id, previous];
       return [id, upRecord(record, previous, type, parentOf)];
+    }));
+  }
+  if (isRev14(orig)) for (const [section, type] of Object.entries(REV14_SECTIONS)) {
+    const records = merged[`entities.${section}`];
+    if (!object(records)) continue;
+    const before = collection(orig, section);
+    out[`entities.${section}`] = Object.fromEntries(Object.entries(records).map(([id, record]) => {
+      const previous = before[id];
+      if (previous && equal(downRecord14(previous, type), record)) return [id, previous];
+      return [id, upRecord14(record, previous, type)];
     }));
   }
   return out;
@@ -304,12 +393,13 @@ export function downRelease({ files, base, target }) {
     for (const [path, value] of Object.entries(files)) {
       const m = RELEASE_FILE.exec(path);
       if (m?.[1] !== side || !object(value)) continue;
-      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section];
-      if (!type && section !== 'triggerDefinitions') continue;
+      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section], type14 = REV14_SECTIONS[section];
+      if (!type && !type14 && section !== 'triggerDefinitions') continue;
       let changed = false;
       const next = Object.fromEntries(Object.entries(value).map(([key, record]) => {
         let result = record;
         if (type && isV39Record(record, type)) result = downRecord({ ...record, id: record.id ?? key }, type, owned);
+        else if (type14 && isRev14Record(record, type14)) result = downRecord14(record, type14);
         else if (v39 && section === 'triggerDefinitions') result = withoutEmptyReleaseScript(record);
         if (result !== record) changed = true;
         return [key, result];
@@ -321,13 +411,14 @@ export function downRelease({ files, base, target }) {
     if (!manifest) return manifest;
     const entries = {};
     for (const [sourceSection, list] of Object.entries(manifest.entries || {})) {
-      const type = SPLIT_SECTIONS[sectionOf(sourceSection)];
+      const type = SPLIT_SECTIONS[sectionOf(sourceSection)] || REV14_SECTIONS[sectionOf(sourceSection)];
       entries[sourceSection] = list;
       if (!type || nameField(type) !== 'name') continue;
+      const layered = REV14_TYPES.has(type) ? isRev14Record : isV39Record;
       let copy;
       for (const [key, descriptor] of Object.entries(list)) {
         const raw = files[`${side}:entries/${sourceSection}/${descriptor.file}`]?.[key] ?? files[`${side}:sections/${sourceSection}.json`]?.[key];
-        if (!isV39Record(raw, type) || typeof raw.components.Name?.name !== 'string' || raw.components.Name.name === descriptor.name) continue;
+        if (!layered(raw, type) || typeof raw.components.Name?.name !== 'string' || raw.components.Name.name === descriptor.name) continue;
         copy ??= { ...list };
         copy[key] = { ...descriptor, name: raw.components.Name.name };
       }

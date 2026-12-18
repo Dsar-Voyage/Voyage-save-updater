@@ -16,6 +16,7 @@ WORLDS = (
     ('marvel-dc', 'Marvel-DC Combined', 'Marvel-dc-combined-update-repo', 'Marvel_DC_Combined'),
     ('nexara', 'Astravael: Nexara', 'Astravael-Nexara-update-repo', 'Astravael_Nexara'),
     ('isekai', 'Turns Out I Was Reborn into a Fantasy World', 'Reborn-into-fantasy-world-public-update', 'Reborn_Fantasy_World'),
+    ('frieren', "Frieren: Beyond Journey's End - Your Story", 'Frieren-public-update-', 'Frieren_Your_Story'),
 )
 
 
@@ -41,10 +42,12 @@ def label_key(label):
 # resources, trait categories and voices into a role component plus these shared ones. A v39 release keeps them inside
 # each record's entry (the Isekai split tool, 2026-12-15); they never decide the record's section.
 COMPANIONS = ('Name', 'Description', 'Discovery', 'Secrets', 'SceneImages', 'DetailGeneration', 'Place', 'Transform',
-              'CircleCollider2D', 'PlacePaths', 'FactionPresence', 'NPCLevelRange', 'VisualTags')
+              'CircleCollider2D', 'PlacePaths', 'FactionPresence', 'NPCLevelRange', 'VisualTags',
+              # compatibilityRevision 14 (2026-12-17): StoryStart and NPCType data components (v39.js REV14_SECTIONS).
+              'StartingItems', 'DamageAffinities')
 # Release layouts newer than v38 that the updater can read (src/core/v39.js downRelease). Older ones (v37 flat, v38/7)
 # have always been accepted.
-NEWER_FORMATS = {(39, 9)}
+NEWER_FORMATS = {(39, 9), (39, 14)}
 
 
 def git(repo, *args):

@@ -1,4 +1,4 @@
-import { clone, equal, object, own, saveShape, restoreShape, normalizeSave } from './json.js';
+import { clone, equal, object, own, saveShape, restoreShape, normalizeSave, downloadToProjection } from './json.js';
 import { guardLocks, LOCKED_COLLECTIONS, PARTY_MAPS } from './locks.js';
 import { TYPES, logicalSection, adapterFor, readData, writeData, runtimeFields, collection, parties, indexCollection, areaIdentity, areaOwners } from './adapters.js';
 import { planUpdate, entryValue, manifestIndex } from './releases.js';
@@ -7,6 +7,7 @@ import { imageUrls, preserveImageLinks, alignImageSpelling } from './images.js';
 import { newRecordDefaults } from './defaults.js';
 import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, RETIRED, V39_ONLY } from './v39.js';
 
+const REV14_EMPTY = { StoryStart: ['startingItems'], NPCType: ['resistances', 'vulnerabilities', 'immunities'] };
 const PARTY_TYPES = { quests: 'Quest', questTriggers: 'QuestTrigger', narrativeEvents: 'NarrativeEvent', arcs: 'Arc', objectives: 'Objective' };
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
 
@@ -50,7 +51,7 @@ export function mergeSave(job) {
   // Releases published in the 39/9 layout are compared in their v38 shape (v39.js downRelease); v38 releases pass through.
   job = { ...job, ...downRelease(job) };
   const adapter = adapterFor(job.save);
-  if (!(adapter.version === 39 && adapter.revision === 9)) return mergeV38(job);
+  if (!(adapter.version === 39 && [9, 14].includes(adapter.revision))) return mergeV38(job);
   const hints = nameHints(manifestIndex(job.base), manifestIndex(job.target));
   const down = downSave(job.save, hints);
   const result = mergeV38({ ...job, save: down, idFactory: job.idFactory || makeIdFactory(job.save) }, { projection: adapter.projection, v39: true });
@@ -62,8 +63,54 @@ export function mergeSave(job) {
     const guard = guardLocks(restoreShape(job.save, shape), restoreShape(save, shape));
     save = normalizeSave(guard.save).save;
     reportLocks(result.report, guard);
+  } else if (save && adapter.revision >= 14 && shape?.byId) {
+    // 39/14: the save is the whole entity table. The same lock rules are checked on its All Sections projection
+    // (json.js downloadToProjection), and what they hold back is applied to the table record by record.
+    const view = s => downloadToProjection(restoreShape(s, { ...shape, wrap: [], stringKeys: [] }));
+    const before = view(job.save), guard = guardLocks(before, view(save));
+    save = applyGuard(job.save, save, guard, before);
+    reportLocks(result.report, guard);
   }
   return { ...result, adapter, save };
+}
+
+// guardLocks() decisions (made on projections) applied to a flat entity-table save: dropped records leave, restored and
+// kept records return to the save's own copy, and every party runtime map keeps the save's ids in the save's order.
+function applyGuard(before, after, { dropped, restored, kept }, beforeView) {
+  const out = { ...after }, home = save => {
+    const map = new Map();
+    for (const [key, value] of Object.entries(save)) if (key.startsWith('entities.') && object(value)) for (const id of Object.keys(value)) map.set(id, key);
+    return map;
+  };
+  const was = home(before), now = home(out), copied = new Set();
+  const writable = key => { if (!copied.has(key)) { out[key] = { ...(out[key] || {}) }; copied.add(key); } return out[key]; };
+  const restore = id => {
+    const key = was.get(id);
+    if (!key) return false;
+    const from = now.get(id);
+    if (from && from !== key) delete writable(from)[id];
+    writable(key)[id] = clone(before[key][id]);
+    return true;
+  };
+  for (const d of dropped) { const key = now.get(d.id); if (key && !was.has(d.id)) delete writable(key)[d.id]; }
+  for (const r of restored) restore(r.id);
+  for (const k of kept) {
+    if (restore(k.id)) continue;
+    if (k.section === 'entities' && object(beforeView.entities)) for (const id of Object.keys(beforeView.entities)) restore(id);
+    else if (k.id === k.section && own(before, k.section)) out[k.section] = clone(before[k.section]);
+  }
+  const partiesKey = 'entities.parties';
+  for (const [pid, record] of Object.entries(out[partiesKey] || {})) {
+    const party = record?.components?.Party, previous = before[partiesKey]?.[pid]?.components?.Party;
+    if (!object(party) || !object(previous)) continue;
+    let next;
+    for (const map of PARTY_MAPS) if (object(previous[map]) && object(party[map])) {
+      const fixed = Object.fromEntries(Object.keys(previous[map]).map(id => [id, own(party[map], id) ? party[map][id] : previous[map][id]]));
+      if (!equal(Object.keys(fixed), Object.keys(party[map]))) { next ??= { ...party }; next[map] = fixed; }
+    }
+    if (next) writable(partiesKey)[pid] = { ...record, components: { ...record.components, Party: next } };
+  }
+  return out;
 }
 
 const LOCK_MESSAGE = 'the 2.67 State Editor refuses a pasted save that adds or removes an entry or changes a reference ("IDs cannot be edited")';
@@ -356,7 +403,8 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
       // and may list the same members in another order. Neither is a change.
       const empty = v => v === undefined || (Array.isArray(v) && !v.length);
       const sameMembers = (x, y) => Array.isArray(x) && Array.isArray(y) && equal([...x].map(v => JSON.stringify(v)).sort(), [...y].map(v => JSON.stringify(v)).sort());
-      for (const field of ['factions', 'paths', 'visualTags']) {
+      // Revision 14 likewise omits an empty StoryStart startingItems and NPCType affinity list (v39.js REV14_SECTIONS).
+      for (const field of ['factions', 'paths', 'visualTags', ...(REV14_EMPTY[type] || [])]) {
         if (empty(b[field]) && empty(t[field])) { if (b[field] === undefined) delete t[field]; else t[field] = clone(b[field]); }
         else if (sameMembers(b[field], t[field])) t[field] = clone(b[field]);
       }

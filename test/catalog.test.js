@@ -4,17 +4,18 @@ import { readFileSync } from 'node:fs';
 import { fixture } from '../support/test-helpers.mjs';
 import { pinnedUrl } from '../src/network.js';
 
-test('catalog pins all four worlds and 47 releases (Isekai and Nexara 12.16 in the v39 layout; Nexara 12.14 never published; Marvel-DC 12.14 also in the v39 layout), with no private world/account/save metadata', () => {
+test('catalog pins all five worlds and 48 releases (Frieren 12.16 in the 39/14 layout; Isekai and Nexara 12.16 in the v39 layout; Nexara 12.14 never published; Marvel-DC 12.14 also in the v39 layout), with no private world/account/save metadata', () => {
   const text = readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'), catalog = JSON.parse(text);
-  assert.deepEqual(catalog.worlds.map(w => w.id), ['mha', 'marvel-dc', 'nexara', 'isekai']);
-  assert.equal(catalog.worlds.reduce((n, w) => n + w.releases.length, 0), 47);
+  assert.deepEqual(catalog.worlds.map(w => w.id), ['mha', 'marvel-dc', 'nexara', 'isekai', 'frieren']);
+  assert.equal(catalog.worlds.reduce((n, w) => n + w.releases.length, 0), 48);
+  assert.deepEqual(catalog.worlds.find(w => w.id === 'frieren').releases.map(r => [r.label, r.date, r.heroesVersion, r.compatibilityRevision]), [['12.16', '2026-12-16', 39, 14]]);
   assert.ok(!catalog.worlds.find(w => w.id === 'nexara').releases.some(r => r.label === '12.14'), 'Nexara 12.14 was never published');
   assert.equal(catalog.worlds.find(w => w.id === 'mha').releases.at(-1).label, '12.16');
   const mdc = catalog.worlds.find(w => w.id === 'marvel-dc').releases;
   assert.deepEqual(mdc.slice(-3).map(r => [r.label, r.heroesVersion, r.compatibilityRevision, r.sameContentAs]), [['12.14', 38, 7, undefined], ['12.14-v39', 39, 9, '12.14'], ['12.15', 39, 9, undefined]]);
   for (const world of catalog.worlds) for (const r of world.releases) assert.ok(Number.isInteger(r.heroesVersion), `${world.id} ${r.label} version`);
   assert.ok(!/"(?:worldId|accountId|saveId|shortId|token|apiKey)"\s*:/.test(text));
-  const samples = { mha: ['11.18', '11.28', '12.08'], 'marvel-dc': ['11.28', '12.03', '12.08'], nexara: ['10.23', '12.03', '12.06'], isekai: ['10.23', '12.11'] };
+  const samples = { mha: ['11.18', '11.28', '12.08'], 'marvel-dc': ['11.28', '12.03', '12.08'], nexara: ['10.23', '12.03', '12.06'], isekai: ['10.23', '12.11'], frieren: [] };
   for (const world of catalog.worlds) {
     for (const release of world.releases) {
       assert.match(release.commit, /^[a-f0-9]{40}$/); assert.match(release.hashesSha256, /^[a-f0-9]{64}$/);

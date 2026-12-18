@@ -83,7 +83,9 @@ export function normalizeSave(raw) {
   // data of its main component (no id, no components, no Name/Description/... companions, no Template/Order). Party
   // records hold their runtime triggers, quests, quest triggers, events and arcs inline, keyed by id; premade
   // characters are an array of {id, ...data}. Read it into the flat records layout; restoreShape() writes it back.
-  if (object(save.entities) && save.heroesVersion === 39 && save.compatibilityRevision >= 9 && !object(save.parties) &&
+  // 2026-12-18 (compatibilityRevision 14): the All Sections JSON of a real 39/14 save is the whole entity table itself
+  // (every record with all its components), so a 39/14 table stays a table (the byId layout below).
+  if (object(save.entities) && save.heroesVersion === 39 && save.compatibilityRevision >= 9 && save.compatibilityRevision < 14 && !object(save.parties) &&
     !Object.keys(save).some(k => k.startsWith('entities.')) && isIdTable(save.entities)) {
     save = downloadToProjection(save); shape.fromDownload = true;
   }

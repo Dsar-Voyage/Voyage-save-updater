@@ -24,6 +24,7 @@ export const runtimeFields = {
   Objective: new Set(['status', 'progress', 'creationTick', 'completedTick']),
 };
 const splitTypes = new Set(['Realm', 'Region', 'Location', 'Area', 'Faction']);
+const rev14Types = new Set(['Quest', 'StoryStart', 'NPCType', 'GameMode']);
 const companions = {
   name: ['Name', 'name'], basicInfo: ['Description', 'text'], description: ['Description', 'text'],
   hiddenInfo: ['Secrets', 'text'], initialKnown: ['Discovery', 'initialKnown'], hidden: ['Discovery', 'hidden'],
@@ -34,8 +35,8 @@ const companions = {
 
 export function adapterFor(save) {
   const version = save.heroesVersion, revision = save.compatibilityRevision;
-  if (!((version === 38 && revision === 7) || (version === 39 && [3, 4, 9].includes(revision)))) {
-    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/9 (Voyage 2.67, live since December 15, 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
+  if (!((version === 38 && revision === 7) || (version === 39 && [3, 4, 9, 14].includes(revision)))) {
+    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/14 (live since December 17, 2026), 39/9 (Voyage 2.67, December 15, 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
     const keys = Object.keys(save).filter(k => k.startsWith('entities') || /part/i.test(k)).slice(0, 12);
@@ -54,6 +55,13 @@ export function adapterFor(save) {
     const projection = isProjection(save);
     return { version, revision, untested: false, projection, warning: projection ? V39_9_NOTE : null };
   }
+  // 39/14 (production since 2026-12-17): checked on a real production State Editor save (MHA TEST, 2026-12-18). Its All
+  // Sections JSON is the whole entity table with every component (names, descriptions and images included). Quest,
+  // StoryStart, NPCType and GameMode moved their names and descriptions to components (v39.js REV14_SECTIONS).
+  if (version === 39 && revision === 14) {
+    const projection = isProjection(save);
+    return { version, revision, untested: false, projection, warning: projection ? V39_9_NOTE : V39_14_NOTE };
+  }
   // v39/3 and v39/4: untested until a real save sample of those revisions is checked. Wiki schemas describe world
   // components, not a captured State Editor save. Keep this explicit even though synthetic schema tests pass.
   return { version, revision, untested: version === 39,
@@ -62,9 +70,13 @@ export function adapterFor(save) {
 
 export const V39_9_NOTE = 'Voyage 2.67 save format (v39, revision 9). In this format the State Editor keeps the names, descriptions, secrets and images of places, factions, lore, skills, resources, trait categories and voices outside the save, so release changes to those arrive only in a new game. Its State Editor also refuses a pasted save that adds or removes an entry or changes a reference ("IDs cannot be edited"), so new entries of every kind, and updates that change a reference, arrive only in a new game too; each one is listed under Needs a new game. Everything else is updated as usual.';
 
+export const V39_14_NOTE = 'Voyage save format v39, revision 14 (live since December 17, 2026). The State Editor shows every part of each entry, so names, descriptions and images update as usual. Its State Editor is treated as refusing a pasted save that adds or removes an entry or changes a reference ("IDs cannot be edited", checked on revision 9), so new entries of every kind, and updates that change a reference, arrive only in a new game; each one is listed under Needs a new game. Everything else is updated as usual.';
+
 export function readData(record, type, version = 38) {
   if (!record?.components) return clone(record);
   const c = record.components, data = clone(c[type] || {});
+  // Revision 14 keeps these names on a Name component (v39.js REV14_SECTIONS); a 39/9 record has none.
+  if (version === 39 && rev14Types.has(type) && typeof c.Name?.name === 'string' && data.name === undefined) data.name = c.Name.name;
   if (version !== 39 || !splitTypes.has(type)) return data;
   for (const [field, [component, key]] of Object.entries(companions)) {
     if (field === 'description' && type !== 'Area' || field === 'basicInfo' && type === 'Area') continue;
