@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { adapterFor } from '../src/core/adapters.js';
+import { parseSave, saveShape, restoreShape, serialize, clone, equal } from '../src/core/json.js';
+import { mergeSave } from '../src/core/merge.js';
+import { downSave, upSave, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
+import { release, filesFor, rulesFor } from '../support/test-helpers.mjs';
+
+// Alpha revision 16+ (saves report 39/20, December 2026) moves Ability and Trait names, descriptions, starting items
+// and damage affinities onto shared components. Evidence: Voyage's own blank starter world on alpha (V39 rev 20) and on
+// production (V39 rev 14), as fetched by the community wiki (sources/<branch>/examples/starter.json). The same two
+// records, in each layout:
+const ALPHA = {
+  abil0001: { id: 'abil0001', components: { Ability: { requirements: [], bonus: 1, cooldown: 3 }, Template: {},
+    Name: { name: 'Steady Hands' }, Description: { text: 'Calm focus under pressure.' } } },
+  trait001: { id: 'trait001', components: { Trait: { traitNarrativeEffects: 'The character knows boats and weather.', skills: [],
+    attributes: [], resources: [], abilities: ['abil0001'], requirements: [], unlockedBy: [], excludedBy: [] }, Template: {},
+    Name: { name: 'Sea-Born' }, Description: { text: 'Raised on the water.' }, StartingItems: { items: [{ item: 'item0001', quantity: 1 }] } } },
+};
+const PROD = {
+  abil0001: { id: 'abil0001', components: { Ability: { name: 'Steady Hands', description: 'Calm focus under pressure.', requirements: [],
+    bonus: 1, cooldown: 3 }, Template: {} } },
+  trait001: { id: 'trait001', components: { Trait: { name: 'Sea-Born', description: 'Raised on the water.',
+    traitNarrativeEffects: 'The character knows boats and weather.', skills: [], attributes: [], resources: [],
+    startingItems: [{ item: 'item0001', quantity: 1 }], abilities: ['abil0001'], requirements: [], unlockedBy: [], excludedBy: [] }, Template: {} } },
+};
+const TYPE = { abil0001: 'Ability', trait001: 'Trait' }, SECTION = { abil0001: 'abilities', trait001: 'traits' };
+
+// The real 39/14 MHA TEST save fixture raised to revision 20: its own Abilities and Traits moved to the alpha layout
+// by the same rules, plus the starter records above, all in the one entity table the State Editor exports.
+const BASE = JSON.parse(readFileSync(new URL('./fixtures/v39_14-table.json', import.meta.url), 'utf8'));
+function alphaText() {
+  const save = clone(BASE);
+  save.compatibilityRevision = 20;
+  for (const [id, record] of Object.entries(save.entities)) for (const type of ['Ability', 'Trait'])
+    if (record.components[type]) save.entities[id] = upRecord14(record, undefined, type);
+  Object.assign(save.entities, clone(ALPHA));
+  return JSON.stringify(save, null, 2);
+}
+const TEXT = alphaText();
+const load = () => parseSave(TEXT);
+const records = (save, section) => save[`entities.${section}`];
+const rules = rulesFor('mha');
+
+test('the revision-16 rules reproduce Voyage\'s own migration of the official starter Ability and Trait', () => {
+  for (const id of Object.keys(ALPHA)) {
+    assert.ok(equal(downRecord14(ALPHA[id], TYPE[id]), PROD[id]), `${id} alpha -> production layout`);
+    assert.ok(equal(upRecord14(PROD[id], ALPHA[id], TYPE[id]), ALPHA[id]), `${id} production -> alpha layout`);
+    assert.ok(equal(upRecord14(PROD[id], undefined, TYPE[id]), ALPHA[id]), `${id} as a new record`);
+  }
+  // Affinities follow the NPCType rule: a component only when a list has members.
+  const withAffinity = clone(PROD.trait001); withAffinity.components.Trait.resistances = ['fire']; withAffinity.components.Trait.immunities = [];
+  const up = upRecord14(withAffinity, undefined, 'Trait');
+  assert.deepEqual(up.components.DamageAffinities, { resistances: ['fire'] });
+  assert.ok(!('resistances' in up.components.Trait));
+});
+
+test('39/16 to 39/20 alpha saves are accepted (flagged untested until a real alpha save is checked)', () => {
+  const save = load(), adapter = adapterFor(save);
+  assert.equal(adapter.revision, 20); assert.equal(adapter.untested, true);
+  assert.match(adapter.warning, /Alpha save format \(v39, revision 20\)/);
+  for (const revision of [16, 18]) assert.equal(adapterFor({ ...save, compatibilityRevision: revision }).revision, revision);
+  for (const revision of [15, 21]) assert.throws(() => adapterFor({ ...save, compatibilityRevision: revision }), /Unsupported.*39\/16 to 39\/20/);
+});
+
+test('39/20 lossless round trip: Ability and Trait convert down for the merge and back byte for byte', () => {
+  const save = load(), shape = saveShape.get(save);
+  assert.equal(serialize(restoreShape(save, shape)), TEXT);
+  const down = downSave(save);
+  for (const id of Object.keys(ALPHA)) assert.ok(equal(records(down, SECTION[id])[id], PROD[id]), `${id} merges in the production layout`);
+  assert.equal(serialize(restoreShape(upSave(down, save), shape)), TEXT);
+  // A 39/14 save never touches Ability or Trait (they stay role-only there).
+  const prodSave = parseSave(JSON.stringify({ ...JSON.parse(TEXT), compatibilityRevision: 14 }, null, 2));
+  assert.ok(equal(records(downSave(prodSave), 'traits').trait001, records(prodSave, 'traits').trait001), 'revision 14 leaves Trait as it is');
+});
+
+test('a production (39/14) release into a 39/20 save: trait and ability texts land on Name/Description, layout kept', async () => {
+  const save = load();
+  const sections = changed => {
+    const result = { triggerDefinitions: clone(records(save, 'triggerDefinitions')) };
+    for (const [section, type] of Object.entries(REV14_SECTIONS)) if (section !== 'quests')
+      result[section] = Object.fromEntries(Object.entries(records(save, section)).map(([id, r]) => [id, downRecord14(r, type)]));
+    result.abilities = Object.fromEntries(Object.entries(records(save, 'abilities')).map(([id, r]) => [id, downRecord14(r, 'Ability')]));
+    result.traits = Object.fromEntries(Object.entries(records(save, 'traits')).map(([id, r]) => [id, downRecord14(r, 'Trait')]));
+    if (changed) {
+      result.traits.trait001.components.Trait.description = 'Raised on the water, and proud of it.';
+      result.abilities.abil0001.components.Ability.description = 'Calm focus, even in a storm.';
+    }
+    return result;
+  };
+  const b = await release(sections(false), 'old'), t = await release(sections(true), 'new');
+  const result = mergeSave({ save, base: b.manifest, target: t.manifest, rules, files: filesFor(b, t, rules) });
+  assert.ok(result.save, result.report.blocked.join('\n'));
+  const merged = parseSave(serialize(restoreShape(result.save, saveShape.get(save))));
+  const trait = records(merged, 'traits').trait001.components, ability = records(merged, 'abilities').abil0001.components;
+  assert.equal(trait.Description.text, 'Raised on the water, and proud of it.');
+  assert.equal(ability.Description.text, 'Calm focus, even in a storm.');
+  assert.ok(!('description' in trait.Trait) && !('name' in trait.Trait) && !('startingItems' in trait.Trait));
+  assert.deepEqual(trait.StartingItems, ALPHA.trait001.components.StartingItems);
+  assert.deepEqual(Object.keys(trait), Object.keys(ALPHA.trait001.components), 'component order kept');
+  assert.equal(merged.compatibilityRevision, 20);
+  // Everything else is exactly the save's.
+  const orig = load();
+  for (const [key, value] of Object.entries(orig)) if (key.startsWith('entities.')) for (const [id, r] of Object.entries(value)) {
+    if (id === 'trait001' || id === 'abil0001') continue;
+    assert.equal(JSON.stringify(records(merged, key.slice(9))[id]), JSON.stringify(r), `${key} ${id} unchanged`);
+  }
+  assert.ok(Object.keys(REV16_SECTIONS).length === 2);
+});

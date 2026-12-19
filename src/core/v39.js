@@ -57,7 +57,17 @@ const nameField = type => NAME_FIELD[type] || 'name';
 // These conversions run only for saves at revision 14 or later (and for release records that carry those components),
 // so a 39/9 save or release converts exactly as before.
 export const REV14_SECTIONS = { quests: 'Quest', storyStarts: 'StoryStart', npcTypes: 'NPCType', gameModes: 'GameMode' };
-export const REV14_TYPES = new Set(Object.values(REV14_SECTIONS));
+// Revision 16 (alpha since 2026-12-17; alpha saves report 39/20) moves Ability and Trait the same way, per the official
+// alpha starter world (wiki sources/alpha/examples/starter.json, V39 rev 20) against the production one (rev 14):
+//   Ability : name -> Name.name, description -> Description.text
+//   Trait   : name -> Name.name, description -> Description.text, startingItems -> StartingItems.items (non-empty),
+//             resistances/vulnerabilities/immunities -> DamageAffinities (non-empty lists; component only when any)
+export const REV16_SECTIONS = { abilities: 'Ability', traits: 'Trait' };
+export const REV14_TYPES = new Set([...Object.values(REV14_SECTIONS), ...Object.values(REV16_SECTIONS)]);
+// The sections whose records carry the moved components in this save (revision 14 or 16+).
+export const layeredSections = save => ({ ...(isRev14(save) ? REV14_SECTIONS : {}),
+  ...(save?.heroesVersion === 39 && save?.compatibilityRevision >= 16 ? REV16_SECTIONS : {}) });
+const STARTING = new Set(['StoryStart', 'Trait']), AFFINITY = new Set(['NPCType', 'Trait']);
 const AFFINITIES = ['resistances', 'vulnerabilities', 'immunities'];
 const REV14_COMPONENTS = ['Name', 'Description', 'StartingItems', 'DamageAffinities'];
 export const isRev14 = save => save?.heroesVersion === 39 && save?.compatibilityRevision >= 14;
@@ -71,8 +81,8 @@ export function downRecord14(record, type) {
   if (object(c.Name) && 'name' in c.Name) role.name = clone(c.Name.name);
   if (hasDescription(type) && object(c.Description) && 'text' in c.Description) role.description = clone(c.Description.text);
   Object.assign(role, clone(own));
-  if (type === 'StoryStart' && object(c.StartingItems) && 'items' in c.StartingItems) role.startingItems = clone(c.StartingItems.items);
-  if (type === 'NPCType' && object(c.DamageAffinities)) for (const key of AFFINITIES) if (key in c.DamageAffinities) role[key] = clone(c.DamageAffinities[key]);
+  if (STARTING.has(type) && object(c.StartingItems) && 'items' in c.StartingItems) role.startingItems = clone(c.StartingItems.items);
+  if (AFFINITY.has(type) && object(c.DamageAffinities)) for (const key of AFFINITIES) if (key in c.DamageAffinities) role[key] = clone(c.DamageAffinities[key]);
   const components = {};
   for (const [key, value] of Object.entries(c)) {
     if (key === type) components[type] = role;
@@ -85,8 +95,8 @@ export function downRecord14(record, type) {
 // One merged 39/9-shape record -> revision 14, on top of the save's own copy (orig) when there is one.
 export function upRecord14(record, orig, type) {
   const data = clone(record.components?.[type] || {}), base = orig ? orig.components : {};
-  const moved = new Set(['name', ...(hasDescription(type) ? ['description'] : []), ...(type === 'StoryStart' ? ['startingItems'] : []),
-    ...(type === 'NPCType' ? AFFINITIES : [])]);
+  const moved = new Set(['name', ...(hasDescription(type) ? ['description'] : []), ...(STARTING.has(type) ? ['startingItems'] : []),
+    ...(AFFINITY.has(type) ? AFFINITIES : [])]);
   const role = {};
   for (const [key, value] of Object.entries(data)) if (!moved.has(key)) role[key] = value;
   const baseRole = object(base[type]) ? base[type] : {};
@@ -95,10 +105,10 @@ export function upRecord14(record, orig, type) {
   out[type] = Object.fromEntries([...Object.keys(baseRole).filter(k => k in role), ...Object.keys(role).filter(k => !(k in baseRole))].map(k => [k, role[k]]));
   if ('name' in data) out.Name = { ...(object(base.Name) ? base.Name : {}), name: data.name };
   if (hasDescription(type) && 'description' in data) out.Description = { ...(object(base.Description) ? base.Description : {}), text: data.description };
-  if (type === 'StoryStart' && Array.isArray(data.startingItems) && data.startingItems.length) {
+  if (STARTING.has(type) && Array.isArray(data.startingItems) && data.startingItems.length) {
     out.StartingItems = { ...(object(base.StartingItems) ? base.StartingItems : {}), items: data.startingItems };
   }
-  if (type === 'NPCType') {
+  if (AFFINITY.has(type)) {
     const affinities = {};
     for (const key of AFFINITIES) if (Array.isArray(data[key]) ? data[key].length : data[key]) affinities[key] = data[key];
     if (Object.keys(affinities).length) out.DamageAffinities = affinities;
@@ -274,7 +284,7 @@ export function downSave(save, hints = new Map()) {
     out[`entities.${section}`] = Object.fromEntries(Object.entries(records).map(([id, record]) =>
       [id, downRecord(record, type, owned, hints.get(section)?.get(id))]));
   }
-  if (isRev14(save)) for (const [section, type] of Object.entries(REV14_SECTIONS)) {
+  for (const [section, type] of Object.entries(layeredSections(save))) {
     const records = save[`entities.${section}`];
     if (!object(records)) continue;
     out[`entities.${section}`] = Object.fromEntries(Object.entries(records).map(([id, record]) => [id, downRecord14(record, type)]));
@@ -317,7 +327,7 @@ export function upSave(merged, orig, hints = new Map()) {
       return [id, upRecord(record, previous, type, parentOf)];
     }));
   }
-  if (isRev14(orig)) for (const [section, type] of Object.entries(REV14_SECTIONS)) {
+  for (const [section, type] of Object.entries(layeredSections(orig))) {
     const records = merged[`entities.${section}`];
     if (!object(records)) continue;
     const before = collection(orig, section);
@@ -393,7 +403,7 @@ export function downRelease({ files, base, target }) {
     for (const [path, value] of Object.entries(files)) {
       const m = RELEASE_FILE.exec(path);
       if (m?.[1] !== side || !object(value)) continue;
-      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section], type14 = REV14_SECTIONS[section];
+      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section], type14 = REV14_SECTIONS[section] || REV16_SECTIONS[section];
       if (!type && !type14 && section !== 'triggerDefinitions') continue;
       let changed = false;
       const next = Object.fromEntries(Object.entries(value).map(([key, record]) => {
@@ -411,7 +421,7 @@ export function downRelease({ files, base, target }) {
     if (!manifest) return manifest;
     const entries = {};
     for (const [sourceSection, list] of Object.entries(manifest.entries || {})) {
-      const type = SPLIT_SECTIONS[sectionOf(sourceSection)] || REV14_SECTIONS[sectionOf(sourceSection)];
+      const type = SPLIT_SECTIONS[sectionOf(sourceSection)] || REV14_SECTIONS[sectionOf(sourceSection)] || REV16_SECTIONS[sectionOf(sourceSection)];
       entries[sourceSection] = list;
       if (!type || nameField(type) !== 'name') continue;
       const layered = REV14_TYPES.has(type) ? isRev14Record : isV39Record;

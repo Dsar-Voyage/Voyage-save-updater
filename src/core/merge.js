@@ -7,7 +7,8 @@ import { imageUrls, preserveImageLinks, alignImageSpelling } from './images.js';
 import { newRecordDefaults } from './defaults.js';
 import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, RETIRED, V39_ONLY } from './v39.js';
 
-const REV14_EMPTY = { StoryStart: ['startingItems'], NPCType: ['resistances', 'vulnerabilities', 'immunities'] };
+const REV14_EMPTY = { StoryStart: ['startingItems'], NPCType: ['resistances', 'vulnerabilities', 'immunities'],
+  Trait: ['startingItems', 'resistances', 'vulnerabilities', 'immunities'] };
 const PARTY_TYPES = { quests: 'Quest', questTriggers: 'QuestTrigger', narrativeEvents: 'NarrativeEvent', arcs: 'Arc', objectives: 'Objective' };
 const ID_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
 
@@ -51,7 +52,8 @@ export function mergeSave(job) {
   // Releases published in the 39/9 layout are compared in their v38 shape (v39.js downRelease); v38 releases pass through.
   job = { ...job, ...downRelease(job) };
   const adapter = adapterFor(job.save);
-  if (!(adapter.version === 39 && [9, 14].includes(adapter.revision))) return mergeV38(job);
+  // 39/9, 39/14 and the alpha revisions 16 to 20 merge through the v38 shape; older alpha/beta v39 revisions do not.
+  if (!(adapter.version === 39 && ([9, 14].includes(adapter.revision) || adapter.revision >= 16))) return mergeV38(job);
   const hints = nameHints(manifestIndex(job.base), manifestIndex(job.target));
   const down = downSave(job.save, hints);
   const result = mergeV38({ ...job, save: down, idFactory: job.idFactory || makeIdFactory(job.save) }, { projection: adapter.projection, v39: true });

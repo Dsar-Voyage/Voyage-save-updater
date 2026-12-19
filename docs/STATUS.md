@@ -1,4 +1,11 @@
-# Build status - 2026-12-18 (Voyage compatibilityRevision 14 saves and releases; Frieren added)
+# Build status - 2026-12-19 (alpha revisions 16-20 accepted; revision 14 saves and releases; Frieren added)
+
+## 2026-12-19: alpha saves 39/16 to 39/20
+- **Why.** A player on alpha could not use the updater: their save reported heroesVersion 39, compatibilityRevision 20 and was refused.
+- **Format.** Revision 16 (alpha since 2026-12-17) moves Ability and Trait like revision 14 moved Quest/StoryStart/NPCType/GameMode: name -> Name.name, description -> Description.text, Trait startingItems -> StartingItems.items, Trait resistances/vulnerabilities/immunities -> DamageAffinities. Evidence: Voyage's blank starter world on alpha (V39 rev 20) against production (V39 rev 14), from the community wiki's fetched sources. `test/v39_20.test.js` checks that the rules turn one into the other exactly, both ways.
+- **Code.** `REV16_SECTIONS` and `layeredSections(save)` in v39.js; `adapterFor` accepts 39/16-39/20 with `untested: true` and an alpha warning; mergeSave routes them through the v39 path; merge.js treats empty Trait lists like the other revision-14 lists.
+- **Not checked.** No real alpha State Editor save yet; area/realm/region Discovery/Secrets/VisualTags on alpha pass through untouched.
+
 
 ## 2026-12-18: revision 14 (39/14, production since 2026-12-17) and Frieren
 
