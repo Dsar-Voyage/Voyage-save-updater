@@ -63,15 +63,21 @@ export const REV14_SECTIONS = { quests: 'Quest', storyStarts: 'StoryStart', npcT
 //   Trait   : name -> Name.name, description -> Description.text, startingItems -> StartingItems.items (non-empty),
 //             resistances/vulnerabilities/immunities -> DamageAffinities (non-empty lists; component only when any)
 export const REV16_SECTIONS = { abilities: 'Ability', traits: 'Trait' };
-export const REV14_TYPES = new Set([...Object.values(REV14_SECTIONS), ...Object.values(REV16_SECTIONS)]);
+// Revision 24 (alpha, 2026-12-19): TriggerDefinition and QuestTrigger names move to Name ("QuestTrigger requires Name.",
+// "TriggerDefinition: required Name" in the alpha agent guide); nothing else of theirs moves.
+export const REV24_SECTIONS = { triggerDefinitions: 'TriggerDefinition', questTriggers: 'QuestTrigger' };
+export const REV14_TYPES = new Set([...Object.values(REV14_SECTIONS), ...Object.values(REV16_SECTIONS), ...Object.values(REV24_SECTIONS)]);
+const layerOf = section => REV14_SECTIONS[section] || REV16_SECTIONS[section] || REV24_SECTIONS[section];
 // The sections whose records carry the moved components in this save (revision 14 or 16+).
 export const layeredSections = save => ({ ...(isRev14(save) ? REV14_SECTIONS : {}),
-  ...(save?.heroesVersion === 39 && save?.compatibilityRevision >= 16 ? REV16_SECTIONS : {}) });
+  ...(save?.heroesVersion === 39 && save?.compatibilityRevision >= 16 ? REV16_SECTIONS : {}),
+  ...(save?.heroesVersion === 39 && save?.compatibilityRevision >= 24 ? REV24_SECTIONS : {}) });
 const STARTING = new Set(['StoryStart', 'Trait']), AFFINITY = new Set(['NPCType', 'Trait']);
 const AFFINITIES = ['resistances', 'vulnerabilities', 'immunities'];
 const REV14_COMPONENTS = ['Name', 'Description', 'StartingItems', 'DamageAffinities'];
 export const isRev14 = save => save?.heroesVersion === 39 && save?.compatibilityRevision >= 14;
-const hasDescription = type => type !== 'Quest';
+const NAME_ONLY = new Set(['Quest', 'TriggerDefinition', 'QuestTrigger']);
+const hasDescription = type => !NAME_ONLY.has(type);
 
 // One revision-14 record -> its 39/9 (= v38) shape: the moved fields back on the role component.
 export function downRecord14(record, type) {
@@ -403,7 +409,7 @@ export function downRelease({ files, base, target }) {
     for (const [path, value] of Object.entries(files)) {
       const m = RELEASE_FILE.exec(path);
       if (m?.[1] !== side || !object(value)) continue;
-      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section], type14 = REV14_SECTIONS[section] || REV16_SECTIONS[section];
+      const section = sectionOf(m[2] ?? m[3]), type = SPLIT_SECTIONS[section], type14 = layerOf(section);
       if (!type && !type14 && section !== 'triggerDefinitions') continue;
       let changed = false;
       const next = Object.fromEntries(Object.entries(value).map(([key, record]) => {
@@ -421,7 +427,7 @@ export function downRelease({ files, base, target }) {
     if (!manifest) return manifest;
     const entries = {};
     for (const [sourceSection, list] of Object.entries(manifest.entries || {})) {
-      const type = SPLIT_SECTIONS[sectionOf(sourceSection)] || REV14_SECTIONS[sectionOf(sourceSection)] || REV16_SECTIONS[sectionOf(sourceSection)];
+      const type = SPLIT_SECTIONS[sectionOf(sourceSection)] || layerOf(sectionOf(sourceSection));
       entries[sourceSection] = list;
       if (!type || nameField(type) !== 'name') continue;
       const layered = REV14_TYPES.has(type) ? isRev14Record : isV39Record;

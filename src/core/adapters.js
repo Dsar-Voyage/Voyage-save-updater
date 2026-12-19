@@ -24,7 +24,7 @@ export const runtimeFields = {
   Objective: new Set(['status', 'progress', 'creationTick', 'completedTick']),
 };
 const splitTypes = new Set(['Realm', 'Region', 'Location', 'Area', 'Faction']);
-const rev14Types = new Set(['Quest', 'StoryStart', 'NPCType', 'GameMode', 'Ability', 'Trait']);
+const rev14Types = new Set(['Quest', 'StoryStart', 'NPCType', 'GameMode', 'Ability', 'Trait', 'TriggerDefinition', 'QuestTrigger']);
 const companions = {
   name: ['Name', 'name'], basicInfo: ['Description', 'text'], description: ['Description', 'text'],
   hiddenInfo: ['Secrets', 'text'], initialKnown: ['Discovery', 'initialKnown'], hidden: ['Discovery', 'hidden'],
@@ -35,8 +35,8 @@ const companions = {
 
 export function adapterFor(save) {
   const version = save.heroesVersion, revision = save.compatibilityRevision;
-  if (!((version === 38 && revision === 7) || (version === 39 && ([3, 4, 9, 14].includes(revision) || (revision >= 16 && revision <= 20))))) {
-    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/14 (live since December 17, 2026), 39/9 (Voyage 2.67, December 15, 2026), 39/16 to 39/20 (alpha, December 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
+  if (!((version === 38 && revision === 7) || (version === 39 && ([3, 4, 9, 14].includes(revision) || (revision >= 16 && revision <= 20) || revision === 24)))) {
+    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/14 (live since December 17, 2026), 39/9 (Voyage 2.67, December 15, 2026), 39/24 and 39/16 to 39/20 (alpha, December 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
     const keys = Object.keys(save).filter(k => k.startsWith('entities') || /part/i.test(k)).slice(0, 12);
@@ -65,6 +65,7 @@ export function adapterFor(save) {
   // 39/16 to 39/20 (alpha since 2026-12-17): revision 14 plus Ability and Trait on Name/Description/StartingItems/
   // DamageAffinities (v39.js REV16_SECTIONS), from the official alpha starter world. No real alpha State Editor save has
   // been checked yet, so it is flagged untested; everything else follows the checked 39/14 path.
+  // 39/24 (alpha since 2026-12-19) adds TriggerDefinition and QuestTrigger names on Name (v39.js REV24_SECTIONS).
   if (version === 39 && revision >= 16) {
     const projection = isProjection(save);
     return { version, revision, untested: true, projection,

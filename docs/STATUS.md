@@ -1,5 +1,8 @@
 # Build status - 2026-12-19 (alpha revisions 16-20 accepted; revision 14 saves and releases; Frieren added)
 
+## 2026-12-19: alpha revision 24
+- Alpha moved to 39/24 on 2026-12-19 (the wiki's daily fetch: alpha version.json targetVersion 20 -> 24). The only layout change in the alpha starter world and agent guide: TriggerDefinition and QuestTrigger names move to Name (`QuestTrigger requires Name.`). `REV24_SECTIONS` in v39.js; `adapterFor` accepts 39/24 (untested); 39/21-23 were never seen and stay refused. `test/v39_20.test.js` covers the round trip and a trigger update.
+
 ## 2026-12-19: alpha saves 39/16 to 39/20
 - **Why.** A player on alpha could not use the updater: their save reported heroesVersion 39, compatibilityRevision 20 and was refused.
 - **Format.** Revision 16 (alpha since 2026-12-17) moves Ability and Trait like revision 14 moved Quest/StoryStart/NPCType/GameMode: name -> Name.name, description -> Description.text, Trait startingItems -> StartingItems.items, Trait resistances/vulnerabilities/immunities -> DamageAffinities. Evidence: Voyage's blank starter world on alpha (V39 rev 20) against production (V39 rev 14), from the community wiki's fetched sources. `test/v39_20.test.js` checks that the rules turn one into the other exactly, both ways.

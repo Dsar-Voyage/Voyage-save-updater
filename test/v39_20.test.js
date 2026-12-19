@@ -108,3 +108,63 @@ test('a production (39/14) release into a 39/20 save: trait and ability texts la
   }
   assert.ok(Object.keys(REV16_SECTIONS).length === 2);
 });
+
+// Revision 24 (alpha, 2026-12-19): trigger definitions and quest triggers carry their names on Name. Evidence: the
+// official alpha starter world (social_npc_* triggers: TriggerDefinition, Template, Order, Name) and the validator
+// ("QuestTrigger requires Name.").
+const TRIGGER_SECTIONS = { triggerDefinitions: 'TriggerDefinition', questTriggers: 'QuestTrigger' };
+function rev24Text() {
+  const save = JSON.parse(TEXT);
+  save.compatibilityRevision = 24;
+  for (const [id, record] of Object.entries(save.entities)) for (const type of Object.values(TRIGGER_SECTIONS))
+    if (record.components[type]) save.entities[id] = upRecord14(record, undefined, type);
+  return JSON.stringify(save, null, 2);
+}
+const TEXT24 = rev24Text();
+
+test('39/24 alpha saves are accepted; 39/21 to 39/23 are not (never seen)', () => {
+  const save = parseSave(TEXT24), adapter = adapterFor(save);
+  assert.equal(adapter.revision, 24); assert.equal(adapter.untested, true);
+  for (const revision of [21, 23, 25]) assert.throws(() => adapterFor({ ...save, compatibilityRevision: revision }), /Unsupported/);
+  let triggers = 0;
+  for (const [section, type] of Object.entries(TRIGGER_SECTIONS)) for (const r of Object.values(records(save, section))) {
+    triggers++; assert.equal(typeof r.components.Name.name, 'string', `${section} ${r.id}`); assert.ok(!('name' in r.components[type]));
+  }
+  assert.ok(triggers >= 10, `fixture has ${triggers} triggers`);
+});
+
+test('39/24 lossless round trip and a trigger update that keeps the Name layout', async () => {
+  const save = parseSave(TEXT24), shape = saveShape.get(save);
+  assert.equal(serialize(restoreShape(save, shape)), TEXT24);
+  const down = downSave(save);
+  for (const [section, type] of Object.entries(TRIGGER_SECTIONS)) for (const r of Object.values(records(down, section)))
+    assert.equal(typeof r.components[type].name, 'string', `${section} ${r.id} merges with its name on the role`);
+  assert.equal(serialize(restoreShape(upSave(down, save), shape)), TEXT24);
+  // A production release (names on the role) changing one definition's effects.
+  const sections = changed => {
+    const result = {};
+    for (const [section, type] of Object.entries(REV14_SECTIONS)) if (section !== 'quests')
+      result[section] = Object.fromEntries(Object.entries(records(save, section)).map(([id, r]) => [id, downRecord14(r, type)]));
+    for (const [section, type] of Object.entries({ abilities: 'Ability', traits: 'Trait' }))
+      result[section] = Object.fromEntries(Object.entries(records(save, section)).map(([id, r]) => [id, downRecord14(r, type)]));
+    result.triggerDefinitions = Object.fromEntries(Object.entries(records(save, 'triggerDefinitions')).map(([id, r]) => [id, downRecord14(r, 'TriggerDefinition')]));
+    if (changed) {
+      const first = Object.values(result.triggerDefinitions)[0].components.TriggerDefinition;
+      first.recurring = !first.recurring;
+    }
+    return result;
+  };
+  const b = await release(sections(false), 'old'), t = await release(sections(true), 'new');
+  const result = mergeSave({ save, base: b.manifest, target: t.manifest, rules, files: filesFor(b, t, rules) });
+  assert.ok(result.save, result.report.blocked.join('\n'));
+  const merged = parseSave(serialize(restoreShape(result.save, shape))), orig = parseSave(TEXT24);
+  const id = Object.keys(records(orig, 'triggerDefinitions'))[0];
+  const m = records(merged, 'triggerDefinitions')[id].components, o = records(orig, 'triggerDefinitions')[id].components;
+  assert.equal(m.TriggerDefinition.recurring, !o.TriggerDefinition.recurring, 'the release change landed');
+  assert.deepEqual(m.Name, o.Name); assert.ok(!('name' in m.TriggerDefinition));
+  assert.deepEqual(Object.keys(m), Object.keys(o), 'component order kept');
+  for (const [key, value] of Object.entries(orig)) if (key.startsWith('entities.')) for (const [rid, r] of Object.entries(value)) {
+    if (rid === id) continue;
+    assert.equal(JSON.stringify(records(merged, key.slice(9))[rid]), JSON.stringify(r), `${key} ${rid} unchanged`);
+  }
+});
