@@ -1,5 +1,8 @@
 # Build status - 2026-12-19 (alpha revisions 16-20 accepted; revision 14 saves and releases; Frieren added)
 
+## 2026-12-21: alpha revision 25
+- Alpha moved to 39/25 (the wiki's fetch: alpha version.json targetVersion 24 -> 25, seen 2026-12-21 ~04:40Z). Nothing in the record layout changed between 24 and 25: the alpha starter world's only other change is gameplay text (armor: "900 armor grants 90% damage reduction", was 1000; prod and beta still say 1000), and the agent guide and createWorldEntity description now list `QuestTrigger` and `TriggerDefinition` as requiring `Name` (the revision 24 move). `adapterFor` accepts 39/25 with the revision 24 layout (`REV24_SECTIONS` already applies to >= 24); untested on a real 39/25 save. 39/21-23 stay refused.
+
 ## 2026-12-19: alpha revision 24
 - Alpha moved to 39/24 on 2026-12-19 (the wiki's daily fetch: alpha version.json targetVersion 20 -> 24). The only layout change in the alpha starter world and agent guide: TriggerDefinition and QuestTrigger names move to Name (`QuestTrigger requires Name.`). `REV24_SECTIONS` in v39.js; `adapterFor` accepts 39/24 (untested); 39/21-23 were never seen and stay refused. `test/v39_20.test.js` covers the round trip and a trigger update.
 

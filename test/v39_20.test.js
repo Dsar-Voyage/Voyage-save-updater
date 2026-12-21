@@ -122,10 +122,11 @@ function rev24Text() {
 }
 const TEXT24 = rev24Text();
 
-test('39/24 alpha saves are accepted; 39/21 to 39/23 are not (never seen)', () => {
+test('39/24 and 39/25 alpha saves are accepted; 39/21 to 39/23 and 39/26 are not (never seen)', () => {
   const save = parseSave(TEXT24), adapter = adapterFor(save);
   assert.equal(adapter.revision, 24); assert.equal(adapter.untested, true);
-  for (const revision of [21, 23, 25]) assert.throws(() => adapterFor({ ...save, compatibilityRevision: revision }), /Unsupported/);
+  for (const revision of [21, 23, 26]) assert.throws(() => adapterFor({ ...save, compatibilityRevision: revision }), /Unsupported/);
+  assert.equal(adapterFor({ ...save, compatibilityRevision: 25 }).revision, 25);
   let triggers = 0;
   for (const [section, type] of Object.entries(TRIGGER_SECTIONS)) for (const r of Object.values(records(save, section))) {
     triggers++; assert.equal(typeof r.components.Name.name, 'string', `${section} ${r.id}`); assert.ok(!('name' in r.components[type]));

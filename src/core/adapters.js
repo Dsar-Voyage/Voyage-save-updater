@@ -35,8 +35,8 @@ const companions = {
 
 export function adapterFor(save) {
   const version = save.heroesVersion, revision = save.compatibilityRevision;
-  if (!((version === 38 && revision === 7) || (version === 39 && ([3, 4, 9, 14].includes(revision) || (revision >= 16 && revision <= 20) || revision === 24)))) {
-    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/14 (live since December 17, 2026), 39/9 (Voyage 2.67, December 15, 2026), 39/24 and 39/16 to 39/20 (alpha, December 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
+  if (!((version === 38 && revision === 7) || (version === 39 && ([3, 4, 9, 14].includes(revision) || (revision >= 16 && revision <= 20) || revision === 24 || revision === 25)))) {
+    throw new Error(`Unsupported save format: heroesVersion ${version}, compatibilityRevision ${revision}. Supported: 39/14 (live since December 17, 2026), 39/9 (Voyage 2.67, December 15, 2026), 39/24 and 39/25, 39/16 to 39/20 (alpha, December 2026), 38/7, 39/4 (beta), 39/3 (alpha). No changes were made.`);
   }
   if (!object(save['entities.parties']) || !Object.keys(save['entities.parties']).length) {
     const keys = Object.keys(save).filter(k => k.startsWith('entities') || /part/i.test(k)).slice(0, 12);
