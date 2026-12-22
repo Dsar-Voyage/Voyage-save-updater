@@ -419,6 +419,32 @@ export function questSaveBefore24(merged, save) {
   return changed ? { ...merged, 'entities.quests': next } : merged;
 }
 
+// ---- Quest progress handed to Voyage's own trigger (first save in revision 24) ------------------------------------
+// Marvel-DC 12.18 -> 12.22: Voyage added its own "Quest progress" trigger to 236 quests and the release switched its
+// old one off (no effects). A save has one working trigger per quest; taking only one half of that swap would leave a
+// quest that never completes, or one that advances twice. The pair is therefore one unchanged trigger: the old entry
+// keeps its content (with the new trigger's story condition, should that differ) and the new entry is not added.
+export function questTriggerHandoff(files) {
+  const paths = side => Object.keys(files).filter(path => { const m = RELEASE_FILE.exec(path); return m?.[1] === side && sectionOf(m[2] ?? m[3]) === 'questTriggers'; });
+  const all = side => Object.assign({}, ...paths(side).map(path => files[path]));
+  const before = all('base'), after = all('target'), dropped = new Set(), kept = new Map();
+  const role = r => r?.components?.QuestTrigger ?? r;
+  const advances = r => { const e = role(r)?.effects; return Array.isArray(e) && e.length === 1 && e[0].type === 'quest-progress' ? e[0].questId : undefined; };
+  const added = new Map();
+  for (const [key, r] of Object.entries(after)) if (!(key in before) && advances(r) !== undefined) added.set(advances(r), key);
+  for (const [key, r] of Object.entries(before)) {
+    const quest = advances(r), next = added.get(quest), off = role(after[key])?.effects;
+    if (quest === undefined || next === undefined || !Array.isArray(off) || off.length) continue;
+    const stories = (role(after[next]).conditions || []).filter(c => c.type === 'story');
+    const copy = structuredClone(r), own = role(copy), rest = (own.conditions || []).filter(c => c.type !== 'story');
+    if (JSON.stringify((own.conditions || []).filter(c => c.type === 'story')) !== JSON.stringify(stories)) own.conditions = [...rest, ...structuredClone(stories)];
+    kept.set(key, copy); dropped.add(next);
+  }
+  if (!kept.size) return { files, dropped };
+  const swap = value => Object.fromEntries(Object.entries(value).filter(([key]) => !dropped.has(key)).map(([key, r]) => [key, kept.get(key) ?? r]));
+  return { dropped, files: { ...files, ...Object.fromEntries(paths('target').map(path => [path, swap(files[path])])) } };
+}
+
 // ---- Arc titles (compatibilityRevision 24) ----------------------------------------------------------------------
 // Nexara 12.16 (39/9) -> 12.22 (39/24): Arc.title moved to a Name component. Both releases take the form the save's
 // own arcs have, so the move is no change and the save keeps its layout (without arcs: Name from revision 24 on).

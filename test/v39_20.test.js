@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adapterFor } from '../src/core/adapters.js';
 import { parseSave, saveShape, restoreShape, serialize, clone, equal } from '../src/core/json.js';
 import { mergeSave } from '../src/core/merge.js';
-import { downRelease, downSave, upSave, upQuest24, arcReleases, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
+import { downRelease, downSave, upSave, upQuest24, arcReleases, questTriggerHandoff, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
 import { release, filesFor, rulesFor } from '../support/test-helpers.mjs';
 
 // Alpha revision 16+ (saves report 39/20, December 2026) moves Ability and Trait names, descriptions, starting items
@@ -266,5 +266,27 @@ test('arc titles: Arc.title (39/9) and Name (39/24) are the same title, in the f
     const [, r] = run(save, renamed);
     assert.equal(named ? r.Name.name : r.Arc.title, 'Dust II', `${name}: a real title change is still seen`);
     assert.equal(JSON.stringify(save), before, 'the save is not touched');
+  }
+});
+
+test('quest progress handed to Voyage\'s own trigger: the save keeps its one working trigger', () => {
+  // Marvel-DC 12.18 -> 12.22: 236 quests. Taking half of the swap left three quests that could never complete.
+  const story = query => ({ type: 'story', query }), status = value => ({ type: 'quest-status', questId: 'Q', operator: 'equals', value });
+  const trig = (conditions, effects, name) => ({ components: { QuestTrigger: { recurring: false, conditions, effects }, Name: { name } } });
+  const go = [{ type: 'quest-progress', questId: 'Q' }];
+  const run = (base, target) => questTriggerHandoff({
+    ...Object.fromEntries(Object.entries(base).map(([k, r], i) => [`base:entries/questTriggers/${i}.json`, { [k]: r }])),
+    ...Object.fromEntries(Object.entries(target).map(([k, r], i) => [`target:entries/questTriggers/${i}.json`, { [k]: r }])) });
+  const target = files => Object.assign({}, ...Object.entries(files).filter(([p]) => p.startsWith('target:')).map(([, v]) => v));
+  const old = { Q_objective: trig([status('accepted'), story('done')], go, 'Q_objective') };
+  const off = trig([status('completed')], [], 'Q_objective');
+
+  const same = run(old, { Q_objective: off, abcd1234: trig([story('done')], go, 'Quest progress') });
+  assert.deepEqual([...same.dropped], ['abcd1234']); assert.deepEqual(target(same.files), old);
+  const reworded = target(run(old, { Q_objective: off, abcd1234: trig([story('done, really')], go, 'Quest progress') }).files);
+  assert.deepEqual(reworded.Q_objective.components.QuestTrigger, { recurring: false, conditions: [status('accepted'), story('done, really')], effects: go });
+  // Only a complete swap counts: a trigger switched off for good, or a second one added beside it, is a real change.
+  for (const next of [{ Q_objective: off }, { ...old, abcd1234: trig([story('done')], go, 'Quest progress') }]) {
+    const r = run(old, next); assert.equal(r.dropped.size, 0); assert.deepEqual(target(r.files), next);
   }
 });

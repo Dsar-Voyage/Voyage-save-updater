@@ -5,7 +5,7 @@ import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
 import { imageUrls, preserveImageLinks, alignImageSpelling } from './images.js';
 import { newRecordDefaults } from './defaults.js';
-import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, questRelease24, questSaveBefore24, arcReleases, RETIRED, V39_ONLY } from './v39.js';
+import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, questRelease24, questSaveBefore24, arcReleases, questTriggerHandoff, RETIRED, V39_ONLY } from './v39.js';
 
 const REV14_EMPTY = { StoryStart: ['startingItems'], NPCType: ['resistances', 'vulnerabilities', 'immunities'],
   Trait: ['startingItems', 'resistances', 'vulnerabilities', 'immunities'] };
@@ -305,6 +305,10 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     return translated;
   };
   const plan = planUpdate(base, target, rules);
+  // A quest's progress trigger replaced by Voyage's own one is one unchanged trigger (see v39.js questTriggerHandoff).
+  const handoff = questTriggerHandoff(files);
+  files = handoff.files;
+  plan.entries = plan.entries.filter(i => !(logicalSection(i.section) === 'questTriggers' && !i.base && handoff.dropped.has(i.target?.key)));
   // Trigger definitions the save already had: a runtime copy missing from a party was removed during play.
   const savedDefinitions = new Set(getIndex('triggerDefinitions').keys());
   // Reserve IDs before applying records, so cross-references also resolve to new runtime entities.
@@ -460,7 +464,7 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     }
     if (outsideChanged && found && t !== undefined) bump(outsideCounts, section);
     if (!found) {
-      if (b !== undefined || !t) { if (t) add(section, 'kept', label, 'Absent from the save; kept absent.'); return; }
+      if (b !== undefined || !t) { if (t && !equal(b, t)) add(section, 'kept', label, 'Absent from the save; kept absent.'); return; }
       if (withheld(type)) { bump(withheldCounts, section); add(section, 'kept', label, 'New entry of a kind the 2.67 State Editor save cannot hold; it arrives in a new game.'); return; }
       if (type === 'Location' && t.areas) {
         const owners = areaOwners(output, adapter.version, false);
