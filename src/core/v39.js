@@ -380,6 +380,45 @@ function withoutEmptyReleaseScript(record) {
   return record;
 }
 
+// ---- Quest destination (compatibilityRevision 24) ---------------------------------------------------------------
+// Production's own migration (Marvel-DC converter rebuild/v39/to_v3924.py, checked against the server's 39/24 read of
+// 367 quests; MHA and Frieren show the same): questLocation -> destination {kind: existing, location}, a quest without
+// a location -> {kind: tracking}; spatialRelationship is dropped, detailType basic -> detailed, tags [] is added.
+export function upQuest24(data) {
+  if (!object(data) || 'destination' in data) return data;
+  const { questLocation, spatialRelationship: _dropped, ...rest } = data;
+  return { ...rest, detailType: 'detailed', tags: rest.tags ?? [],
+    destination: questLocation ? { kind: 'existing', location: questLocation } : { kind: 'tracking' } };
+}
+const upQuestRecord = r => object(r?.components?.Quest) ? { ...r, components: { ...r.components, Quest: upQuest24(r.components.Quest) } } :
+  object(r) && !object(r.components) ? upQuest24(r) : r;
+// Both releases' quests in the revision-24 shape, so a quest that only changed layout is no change and a quest added
+// to a revision-24 save has the destination it requires. Untouched when neither the save nor a release is at 24.
+export function questRelease24({ files, base, target }, save) {
+  const at24 = v => v?.heroesVersion === 39 && v?.compatibilityRevision >= 24;
+  const isQuests = path => { const m = RELEASE_FILE.exec(path); return m && sectionOf(m[2] ?? m[3]) === 'quests'; };
+  const carries = Object.entries(files).some(([path, value]) => isQuests(path) && object(value) &&
+    Object.values(value).some(r => 'destination' in (r?.components?.Quest ?? r ?? {})));
+  if (!at24(save) && !carries) return { files, base, target };
+  return { base, target, files: Object.fromEntries(Object.entries(files).map(([path, value]) => [path, isQuests(path) && object(value) ?
+    Object.fromEntries(Object.entries(value).map(([key, r]) => [key, upQuestRecord(r)])) : value])) };
+}
+// A merged save older than revision 24 keeps the old field: what a revision-24 release brought goes back to questLocation.
+export function questSaveBefore24(merged, save) {
+  const quests = merged && merged['entities.quests'];
+  if (!object(quests) || (save.heroesVersion === 39 && save.compatibilityRevision >= 24)) return merged;
+  let changed = false;
+  const next = Object.fromEntries(Object.entries(quests).map(([id, r]) => {
+    const data = r?.components?.Quest;
+    if (!object(data?.destination) || data.destination.kind === 'newLocation') return [id, r];
+    changed = true;
+    const { destination, tags, ...rest } = data;
+    return [id, { ...r, components: { ...r.components, Quest: { ...rest, questLocation: destination.location ?? '',
+      ...(Array.isArray(tags) && tags.length ? { tags } : {}) } } }];
+  }));
+  return changed ? { ...merged, 'entities.quests': next } : merged;
+}
+
 const RELEASE_FILE = /^(base|target):(?:entries\/([^/]+)\/[^/]+|sections\/([^/]+)\.json)$/;
 const sectionOf = name => name.replace(/^parties\./, '').replace(/^resources$/, 'resourceSettings');
 

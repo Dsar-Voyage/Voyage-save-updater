@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adapterFor } from '../src/core/adapters.js';
 import { parseSave, saveShape, restoreShape, serialize, clone, equal } from '../src/core/json.js';
 import { mergeSave } from '../src/core/merge.js';
-import { downRelease, downSave, upSave, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
+import { downRelease, downSave, upSave, upQuest24, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
 import { release, filesFor, rulesFor } from '../support/test-helpers.mjs';
 
 // Alpha revision 16+ (saves report 39/20, December 2026) moves Ability and Trait names, descriptions, starting items
@@ -202,5 +202,46 @@ test('a 39/14 release and the same world re-read at 39/24 update nothing, in a 3
     assert.ok(result.save, result.report.blocked.join('\n'));
     assert.deepEqual([result.report.changes.filter(c => c.kind !== 'kept'), result.report.conflicts], [[], []]); // 'kept' only notes what play changed
     assert.equal(serialize(restoreShape(result.save, shape)), text);
+  }
+});
+
+test('quest destinations: a 39/14 questLocation and a 39/24 destination are the same quest, and each save keeps its own field', async () => {
+  // Production's migration of real quests (Frieren 12.18 -> 12.22, Marvel-DC's seven quests without a location).
+  assert.deepEqual(upQuest24({ mainObjective: 'x', detailType: 'basic', questLocation: '', spatialRelationship: 'near' }),
+    { mainObjective: 'x', detailType: 'detailed', tags: [], destination: { kind: 'tracking' } });
+  const moved = { kind: 'existing', location: 'Decke Cabin' };
+  assert.deepEqual(upQuest24({ detailType: 'detailed', questLocation: 'Decke Cabin' }), { detailType: 'detailed', tags: [], destination: moved });
+  const already = { destination: { kind: 'newLocation', name: 'n' } }; assert.equal(upQuest24(already), already);
+
+  const old = Object.fromEntries(Object.values(records(parseSave(JSON.stringify(BASE)), 'quests')).map(r => {
+    const { status: _s, originId, definitionId: _d, ...data } = r.components.Quest;
+    return [originId, { id: originId, components: { Quest: data, Name: clone(r.components.Name) } }];
+  }));
+  const place = Object.values(old)[0].components.Quest.questLocation; assert.ok(place);
+  const as24 = r => ({ ...clone(r), components: { ...clone(r.components), Quest: upQuest24(clone(r.components.Quest)) } });
+  const extra = (name, questLocation) => ({ id: name, components: { Quest: { ...clone(Object.values(old)[0].components.Quest), questLocation }, Name: { name } } });
+  const added = { 'Fixture Errand': extra('Fixture Errand', place), 'Fixture Thread': extra('Fixture Thread', '') };
+  const raise = quests => Object.fromEntries(Object.entries(quests).map(([k, r]) => [k, as24(r)]));
+  const rel = (quests, revision, label) => release({ quests, heroesVersion: 39, compatibilityRevision: revision }, label);
+  const before = await rel(old, 14, 'old'), same24 = await rel(raise(old), 24, 'same'), new14 = await rel({ ...old, ...added }, 14, 'new14'), new24 = await rel(raise({ ...old, ...added }), 24, 'new24');
+  const save24 = JSON.parse(TEXT24);
+  for (const r of Object.values(save24.entities)) if (r.components.Quest) r.components.Quest = upQuest24(r.components.Quest);
+  const texts = { 14: JSON.stringify(BASE, null, 2), 24: JSON.stringify(save24, null, 2) };
+  const run = (text, b, t) => { const save = parseSave(text); return { save, result: mergeSave({ save, base: b.manifest, target: t.manifest, rules, files: filesFor(b, t, rules) }) }; };
+  for (const text of Object.values(texts)) {
+    const { save, result } = run(text, before, same24);
+    assert.deepEqual([result.report.changes, result.report.conflicts, result.report.blocked], [[], [], []]);
+    assert.equal(serialize(restoreShape(result.save, saveShape.get(save))), text);
+  }
+  for (const target of [new14, new24]) for (const revision of [14, 24]) {
+    const { result } = run(texts[revision], before, target);
+    assert.deepEqual(result.report.blocked, []);
+    // The State Editor locks ids, so new quests wait for a new game; the save's own quests keep their layout.
+    assert.equal(result.report.needsNewGame.filter(n => n.section === 'quests').length, 2);
+    for (const r of Object.values(records(result.save, 'quests'))) {
+      const q = r.components.Quest;
+      assert.equal('destination' in q, revision === 24, `${r.components.Name.name} in a 39/${revision} save`);
+      assert.equal('questLocation' in q, revision === 14, `${r.components.Name.name} in a 39/${revision} save`);
+    }
   }
 });
