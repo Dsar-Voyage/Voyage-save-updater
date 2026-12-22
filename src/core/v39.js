@@ -419,6 +419,33 @@ export function questSaveBefore24(merged, save) {
   return changed ? { ...merged, 'entities.quests': next } : merged;
 }
 
+// ---- Arc titles (compatibilityRevision 24) ----------------------------------------------------------------------
+// Nexara 12.16 (39/9) -> 12.22 (39/24): Arc.title moved to a Name component. Both releases take the form the save's
+// own arcs have, so the move is no change and the save keeps its layout (without arcs: Name from revision 24 on).
+export function arcReleases({ files, base, target }, save) {
+  const isArcs = path => { const m = RELEASE_FILE.exec(path); return m && sectionOf(m[2] ?? m[3]) === 'arcs'; };
+  if (!Object.keys(files).some(isArcs)) return { files, base, target };
+  const own = [save?.['entities.arcs'], save?.arcs, ...Object.values(save?.parties || {}).map(p => p?.arcs)]
+    .flatMap(section => object(section) ? Object.values(section) : []).filter(r => object(r?.components?.Arc));
+  const named = own.length ? !own.some(r => 'title' in r.components.Arc) && own.some(r => object(r.components.Name)) :
+    save?.heroesVersion === 39 && save?.compatibilityRevision >= 24;
+  const shape = r => {
+    const arc = r?.components?.Arc, name = r?.components?.Name;
+    if (!object(arc)) return r;
+    if (named && 'title' in arc && !name) {
+      const { title, ...rest } = arc;
+      return { ...r, components: { ...r.components, Arc: rest, Name: { name: title } } };
+    }
+    if (!named && !('title' in arc) && object(name) && 'name' in name) {
+      const { Name: _moved, ...others } = r.components;
+      return { ...r, components: { ...others, Arc: { ...arc, title: name.name } } };
+    }
+    return r;
+  };
+  return { base, target, files: Object.fromEntries(Object.entries(files).map(([path, value]) => [path, isArcs(path) && object(value) ?
+    Object.fromEntries(Object.entries(value).map(([key, r]) => [key, shape(r)])) : value])) };
+}
+
 const RELEASE_FILE = /^(base|target):(?:entries\/([^/]+)\/[^/]+|sections\/([^/]+)\.json)$/;
 const sectionOf = name => name.replace(/^parties\./, '').replace(/^resources$/, 'resourceSettings');
 

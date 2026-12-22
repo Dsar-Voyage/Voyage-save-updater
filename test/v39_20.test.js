@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adapterFor } from '../src/core/adapters.js';
 import { parseSave, saveShape, restoreShape, serialize, clone, equal } from '../src/core/json.js';
 import { mergeSave } from '../src/core/merge.js';
-import { downRelease, downSave, upSave, upQuest24, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
+import { downRelease, downSave, upSave, upQuest24, arcReleases, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
 import { release, filesFor, rulesFor } from '../support/test-helpers.mjs';
 
 // Alpha revision 16+ (saves report 39/20, December 2026) moves Ability and Trait names, descriptions, starting items
@@ -243,5 +243,28 @@ test('quest destinations: a 39/14 questLocation and a 39/24 destination are the 
       assert.equal('destination' in q, revision === 24, `${r.components.Name.name} in a 39/${revision} save`);
       assert.equal('questLocation' in q, revision === 14, `${r.components.Name.name} in a 39/${revision} save`);
     }
+  }
+});
+
+test('arc titles: Arc.title (39/9) and Name (39/24) are the same title, in the form the save has', () => {
+  // Nexara 12.16 -> 12.22, "Dust On The Route".
+  const old = { dust: { id: 'dust', components: { Arc: { title: 'Dust', stages: [1] }, Order: { order: 0 } } } };
+  const now = { dust: { id: 'dust', components: { Arc: { stages: [1] }, Order: { order: 0 }, Name: { name: 'Dust' } } } };
+  const renamed = { dust: { id: 'dust', components: { Arc: { stages: [1] }, Order: { order: 0 }, Name: { name: 'Dust II' } } } };
+  const run = (save, target) => {
+    const f = arcReleases({ files: { 'base:sections/arcs.json': old, 'target:sections/arcs.json': target } }, save).files;
+    return [f['base:sections/arcs.json'].dust.components, f['target:sections/arcs.json'].dust.components];
+  };
+  const saves = { title: { heroesVersion: 39, compatibilityRevision: 9, 'entities.arcs': { a1: old.dust } },
+    name: { heroesVersion: 39, compatibilityRevision: 24, 'entities.arcs': { a1: now.dust } },
+    v38: { heroesVersion: 38, compatibilityRevision: 7, parties: { '': { arcs: { a1: old.dust } } } },
+    none9: { heroesVersion: 39, compatibilityRevision: 9 }, none24: { heroesVersion: 39, compatibilityRevision: 24 } };
+  for (const [name, save] of Object.entries(saves)) {
+    const before = JSON.stringify(save), named = ['name', 'none24'].includes(name);
+    const [b, t] = run(save, now);
+    assert.deepEqual(b, t, name); assert.equal('title' in t.Arc, !named, name); assert.equal('Name' in t, named, name);
+    const [, r] = run(save, renamed);
+    assert.equal(named ? r.Name.name : r.Arc.title, 'Dust II', `${name}: a real title change is still seen`);
+    assert.equal(JSON.stringify(save), before, 'the save is not touched');
   }
 });

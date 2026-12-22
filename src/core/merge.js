@@ -5,7 +5,7 @@ import { planUpdate, entryValue, manifestIndex } from './releases.js';
 import { loaderTables, refreshStorage } from './storage.js';
 import { imageUrls, preserveImageLinks, alignImageSpelling } from './images.js';
 import { newRecordDefaults } from './defaults.js';
-import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, questRelease24, questSaveBefore24, RETIRED, V39_ONLY } from './v39.js';
+import { SPLIT_TYPES, outsideRole, nameHints, downSave, upSave, downRelease, questRelease24, questSaveBefore24, arcReleases, RETIRED, V39_ONLY } from './v39.js';
 
 const REV14_EMPTY = { StoryStart: ['startingItems'], NPCType: ['resistances', 'vulnerabilities', 'immunities'],
   Trait: ['startingItems', 'resistances', 'vulnerabilities', 'immunities'] };
@@ -50,7 +50,7 @@ export function mergeFields(base, ours, theirs, { runtime = new Set(), authored 
 // change come back exactly as the save had them.
 export function mergeSave(job) {
   // Releases published in the 39/9 layout are compared in their v38 shape (v39.js downRelease); v38 releases pass through.
-  job = { ...job, ...downRelease({ ...job, ...questRelease24(job, job.save) }) };
+  job = { ...job, ...downRelease({ ...job, ...arcReleases(questRelease24(job, job.save), job.save) }) };
   const adapter = adapterFor(job.save);
   // 39/9, 39/14 and the alpha revisions 16 to 20 merge through the v38 shape; older alpha/beta v39 revisions do not.
   if (!(adapter.version === 39 && ([9, 14].includes(adapter.revision) || adapter.revision >= 16))) {
