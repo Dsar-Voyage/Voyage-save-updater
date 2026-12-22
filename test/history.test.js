@@ -48,7 +48,10 @@ for (const [world, bases, latest] of matrix) {
     assert.ok(consumed, 'real baseline has a one-shot trigger');
     const consumedName = consumed[1].components.Trigger.name;
     p.engineState.triggerCount[consumed[0]] = 1; delete p.triggers[consumed[0]]; delete save['entities.Trigger'][consumed[0]];
-    const triggerChanges = plan.entries.filter(e => e.section === 'triggerDefinitions' && e.base && e.target && e.name !== consumedName);
+    // A real content change: a definition that only moved to another record layout is no conflict (merge.js).
+    const definition = (source, descriptor) => ({ name: descriptor.name, ...readData(source.sections.triggerDefinitions[descriptor.key], 'TriggerDefinition') });
+    const triggerChanges = plan.entries.filter(e => e.section === 'triggerDefinitions' && e.base && e.target && e.name !== consumedName &&
+      !equal(definition(old, e.base), definition(current, e.target)));
     const modified = beforeRuntime.find(([, r]) => triggerChanges.some(e => e.name === r.components.Trigger.name));
     assert.ok(modified, 'real release changed an existing trigger');
     modified[1].components.Trigger.script += '\n/* player script customization */';

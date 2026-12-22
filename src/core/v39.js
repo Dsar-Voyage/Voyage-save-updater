@@ -415,7 +415,11 @@ export function downRelease({ files, base, target }) {
       const next = Object.fromEntries(Object.entries(value).map(([key, record]) => {
         let result = record;
         if (type && isV39Record(record, type)) result = downRecord({ ...record, id: record.id ?? key }, type, owned);
-        else if (type14 && isRev14Record(record, type14)) result = downRecord14(record, type14);
+        else if (type14 && isRev14Record(record, type14)) {
+          result = downRecord14(record, type14);
+          // A revision-24 definition carries Name, so it lands here; its empty script goes too, as below.
+          if (v39 && section === 'triggerDefinitions') result = withoutEmptyReleaseScript(result);
+        }
         else if (v39 && section === 'triggerDefinitions') result = withoutEmptyReleaseScript(record);
         if (result !== record) changed = true;
         return [key, result];

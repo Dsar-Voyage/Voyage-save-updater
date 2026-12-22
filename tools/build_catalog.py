@@ -47,7 +47,7 @@ COMPANIONS = ('Name', 'Description', 'Discovery', 'Secrets', 'SceneImages', 'Det
               'StartingItems', 'DamageAffinities')
 # Release layouts newer than v38 that the updater can read (src/core/v39.js downRelease). Older ones (v37 flat, v38/7)
 # have always been accepted.
-NEWER_FORMATS = {(39, 9), (39, 14)}
+NEWER_FORMATS = {(39, 9), (39, 14), (39, 24)}  # 39/24: production world GETs since 2026-12-22
 
 
 def git(repo, *args):

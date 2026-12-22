@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adapterFor } from '../src/core/adapters.js';
 import { parseSave, saveShape, restoreShape, serialize, clone, equal } from '../src/core/json.js';
 import { mergeSave } from '../src/core/merge.js';
-import { downSave, upSave, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
+import { downRelease, downSave, upSave, downRecord14, upRecord14, REV14_SECTIONS, REV16_SECTIONS } from '../src/core/v39.js';
 import { release, filesFor, rulesFor } from '../support/test-helpers.mjs';
 
 // Alpha revision 16+ (saves report 39/20, December 2026) moves Ability and Trait names, descriptions, starting items
@@ -167,5 +167,40 @@ test('39/24 lossless round trip and a trigger update that keeps the Name layout'
   for (const [key, value] of Object.entries(orig)) if (key.startsWith('entities.')) for (const [rid, r] of Object.entries(value)) {
     if (rid === id) continue;
     assert.equal(JSON.stringify(records(merged, key.slice(9))[rid]), JSON.stringify(r), `${key} ${rid} unchanged`);
+  }
+});
+
+test('a 39/14 release and the same world re-read at 39/24 update nothing, in a 39/14 and a 39/24 save', async () => {
+  // Production world GETs moved to 39/24 on 2026-12-22: the next releases carry Ability, Trait and trigger names on Name.
+  const TYPES24 = { ...REV14_SECTIONS, ...REV16_SECTIONS, triggerDefinitions: 'TriggerDefinition' };
+  delete TYPES24.quests;
+  const scriptless = Object.keys(records(parseSave(TEXT24), 'triggerDefinitions'))[0];
+  const sections = revision => {
+    const save = parseSave(TEXT24), result = { heroesVersion: 39, compatibilityRevision: revision };
+    for (const [section, type] of Object.entries(TYPES24)) result[section] = Object.fromEntries(Object.entries(records(save, section)).map(([id, r]) => {
+      const moved = revision >= 24 || section in REV14_SECTIONS;
+      const record = moved ? clone(r) : downRecord14(r, type);
+      if (type === 'TriggerDefinition') { // a release split omits an empty script; a raw 39/24 read has it on every definition
+        const data = record.components.TriggerDefinition;
+        if (id === scriptless) { if (revision < 24) delete data.script; else data.script = ''; }
+      }
+      return [id, record];
+    }));
+    return result;
+  };
+  const b = await release(sections(14), 'old'), t = await release(sections(24), 'new');
+  assert.notDeepEqual(b.manifest.sections.triggerDefinitions, t.manifest.sections.triggerDefinitions);
+  // A changed definition must not bring its empty script along.
+  const down = downRelease({ files: { 'target:sections/triggerDefinitions.json': clone(t.sections.triggerDefinitions) }, target: t.manifest });
+  assert.ok(Object.values(t.sections.triggerDefinitions).some(r => r.components.TriggerDefinition.script === ''));
+  for (const r of Object.values(down.files['target:sections/triggerDefinitions.json'])) {
+    assert.notEqual(r.components.TriggerDefinition.script, ''); assert.equal(typeof r.components.TriggerDefinition.name, 'string');
+  }
+  for (const text of [TEXT24, JSON.stringify(BASE, null, 2)]) for (const [from, to] of [[b, t], [t, b], [t, t]]) {
+    const save = parseSave(text), shape = saveShape.get(save);
+    const result = mergeSave({ save, base: from.manifest, target: to.manifest, rules, files: filesFor(from, to, rules) });
+    assert.ok(result.save, result.report.blocked.join('\n'));
+    assert.deepEqual([result.report.changes.filter(c => c.kind !== 'kept'), result.report.conflicts], [[], []]); // 'kept' only notes what play changed
+    assert.equal(serialize(restoreShape(result.save, shape)), text);
   }
 });

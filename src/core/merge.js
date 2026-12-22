@@ -539,6 +539,8 @@ function mergeV38({ save, base, target, files, rules, idFactory, progress = () =
     applyEntry(item);
     const b = normalize(entryValue(files, 'base', item.base), 'TriggerDefinition', item.name);
     const t = normalize(entryValue(files, 'target', item.target), 'TriggerDefinition', item.name);
+    // The same definition in another layout (39/14 -> 39/24 moves every name): nothing to update in the running copies.
+    if (b && t && equal(b, t)) continue;
     const runtimeRecords = Object.entries(collection(output, 'Trigger')).filter(([, r]) => r.components?.Trigger?.name === item.name);
     for (const party of parties(output)) {
       const attached = runtimeRecords.filter(([id]) => own(party.triggers, id));
