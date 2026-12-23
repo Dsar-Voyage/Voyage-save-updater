@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import { fixture } from '../support/test-helpers.mjs';
 import { pinnedUrl } from '../src/network.js';
 
-test('catalog pins all five worlds and 55 releases (MHA and Frieren 12.22 in the 39/24 layout; MHA 12.18 and 12.21 in the 39/14 layout; Frieren 12.16 and 12.18, Marvel-DC 12.18 and Isekai 12.18 in the 39/14 layout; Isekai and Nexara 12.16 in the v39 layout; Nexara 12.14 never published; Marvel-DC 12.14 also in the v39 layout), with no private world/account/save metadata', () => {
+test('catalog pins all five worlds and 56 releases (MHA, Frieren and Marvel-DC 12.22 in the 39/24 layout; MHA 12.18 and 12.21 in the 39/14 layout; Frieren 12.16 and 12.18, Marvel-DC 12.18 and Isekai 12.18 in the 39/14 layout; Isekai and Nexara 12.16 in the v39 layout; Nexara 12.14 never published; Marvel-DC 12.14 also in the v39 layout), with no private world/account/save metadata', () => {
   const text = readFileSync(new URL('../catalog.json', import.meta.url), 'utf8'), catalog = JSON.parse(text);
   assert.deepEqual(catalog.worlds.map(w => w.id), ['mha', 'marvel-dc', 'nexara', 'isekai', 'frieren']);
-  assert.equal(catalog.worlds.reduce((n, w) => n + w.releases.length, 0), 55);
+  assert.equal(catalog.worlds.reduce((n, w) => n + w.releases.length, 0), 56);
   assert.deepEqual(catalog.worlds.find(w => w.id === 'frieren').releases.map(r => [r.label, r.date, r.heroesVersion, r.compatibilityRevision]), [['12.16', '2026-12-16', 39, 14], ['12.18', '2026-12-18', 39, 14], ['12.22', '2026-12-22', 39, 24]]);
   assert.ok(!catalog.worlds.find(w => w.id === 'nexara').releases.some(r => r.label === '12.14'), 'Nexara 12.14 was never published');
   assert.deepEqual(catalog.worlds.find(w => w.id === 'mha').releases.slice(-3).map(r => [r.label, r.heroesVersion, r.compatibilityRevision]), [['12.18', 39, 14], ['12.21', 39, 14], ['12.22', 39, 24]]);
   const mdc = catalog.worlds.find(w => w.id === 'marvel-dc').releases;
-  assert.deepEqual(mdc.slice(-3).map(r => [r.label, r.heroesVersion, r.compatibilityRevision, r.sameContentAs]), [['12.14-v39', 39, 9, '12.14'], ['12.15', 39, 9, undefined], ['12.18', 39, 14, undefined]]);
+  assert.deepEqual(mdc.slice(-3).map(r => [r.label, r.heroesVersion, r.compatibilityRevision, r.sameContentAs]), [['12.15', 39, 9, undefined], ['12.18', 39, 14, undefined], ['12.22', 39, 24, undefined]]);
   for (const world of catalog.worlds) for (const r of world.releases) assert.ok(Number.isInteger(r.heroesVersion), `${world.id} ${r.label} version`);
   assert.ok(!/"(?:worldId|accountId|saveId|shortId|token|apiKey)"\s*:/.test(text));
   const samples = { mha: ['11.18', '11.28', '12.08'], 'marvel-dc': ['11.28', '12.03', '12.08'], nexara: ['10.23', '12.03', '12.06'], isekai: ['10.23', '12.11'], frieren: [] };
