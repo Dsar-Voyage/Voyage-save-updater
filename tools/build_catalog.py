@@ -104,7 +104,13 @@ def catalog(repos_root):
             manifest = read_at(repo, commit, 'MANIFEST.json')
             candidates.setdefault(manifest['release'], (commit, manifest))
         releases = []
-        labels = sorted((f.name[:-12] for f in (repo / 'releases').glob('*.hashes.json')), key=label_key)
+        labels = [f.name[:-12] for f in (repo / 'releases').glob('*.hashes.json')]
+        # Labels are MM.DD, so the year comes first: 01.01 (2027) follows 12.31 (2026).
+        def order(label):
+            commit, manifest = candidates.get(label, (None, {}))
+            date = manifest.get('published') or (git(repo, 'show', '-s', '--format=%cs', commit).strip() if commit else '')
+            return date[:4], label_key(label)
+        labels.sort(key=order)
         for label in labels:
             if label in NOT_YET_PUBLISHED.get(wid, ()):
                 continue
